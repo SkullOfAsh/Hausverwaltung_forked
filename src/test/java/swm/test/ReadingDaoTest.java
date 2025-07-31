@@ -1,6 +1,8 @@
 package swm.test;
 
 import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.Nested;
+
 import swm.ReadingDao;
 
 import java.sql.Connection;
@@ -27,89 +29,109 @@ public class ReadingDaoTest {
         System.out.println("Test completed");
     }
 
-    @Test
-    @DisplayName("createReading – Successful")
-    void testCreateReading_success() {
+    @Nested
+    @DisplayName("Tests for createReading")
+    class CreateReadingTests {
+        @Test
+        @DisplayName("createReading – Successful")
+        void createReadingTest_success() {
 
-    }
+        }
 
-    @Test
-    @DisplayName("createReading – SQL-Exception")
-    void testCreateReading_sqlException() {
+        @Test
+        @DisplayName("createReading – SQL-Exception")
+        void createReadingTest_sqlException() {
 
+        }
     }
 
     //TODO: CreateReading without customer and maybe other test methods specific for ReadingDao
 
-    @Test
-    @DisplayName("readReading – Reading exists")
-    void readReadingTest_found() {
+    @Nested
+    @DisplayName("Tests for readReading")
+    class ReadReadingTests {
+        @Test
+        @DisplayName("readReading – Reading exists")
+        void readReadingTest_found() {
 
+        }
+
+        @Test
+        @DisplayName("readReading – Reading not existing")
+        void readReadingTest_notFound() {
+
+        }
+
+        @Test
+        @DisplayName("readReading – SQL-Exception")
+        void readReadingTest_sqlException() {
+
+        }
     }
 
-    @Test
-    @DisplayName("readReading – Reading not existing")
-    void readReadingTest_notFound() {
+    @Nested
+    @DisplayName("Tests for readAllReadings")
+    class ReadAllReadingsTests {
+        @Test
+        @DisplayName("readAllReadings –  Reading exists")
+        void readAllReadingsTest_found() {
 
+        }
+
+        @Test
+        @DisplayName("readAllReadings – Readings not existing")
+        void readAllReadingsTest_emptyList() {
+
+        }
+
+        @Test
+        @DisplayName("readAllReadings – SQL-Exception")
+        void readAllReadingsTest_sqlException() {
+
+        }
     }
 
-    @Test
-    @DisplayName("readReading – SQL-Exception")
-    void readReadingTest_sqlException() {
+    @Nested
+    @DisplayName("Tests for updateReading")
+    class UpdateReadingTests {
+        @Test
+        @DisplayName("updateReading – Successful")
+        void updateReadingTest_success() {
 
+        }
+
+        @Test
+        @DisplayName("updateReading – Reading not existing")
+        void updateReadingTest_notFound() {
+
+        }
+
+        @Test
+        @DisplayName("updateReading – SQL-Exception")
+        void updateReadingTest_sqlException() {
+
+        }
     }
 
-    @Test
-    @DisplayName("readAllReadings –  Reading exists")
-    void readAllReadingsTest_found() {
+    @Nested
+    @DisplayName("Tests for deleteReading")
+    class DeleteReadingTests {
+        @Test
+        @DisplayName("deleteReading – Successful")
+        void deleteReadingTest_success() {
 
-    }
+        }
 
-    @Test
-    @DisplayName("readAllReadings – Readings not existing")
-    void readAllReadingsTest_emptyList() {
+        @Test
+        @DisplayName("deleteReading – Reading not existing")
+        void deleteReadingTest_notFound() {
 
-    }
+        }
 
-    @Test
-    @DisplayName("readAllReadings – SQL-Exception")
-    void readAllReadingsTest_sqlException() {
+        @Test
+        @DisplayName("deleteReading – SQL-Exception")
+        void deleteReadingTest_sqlException() {
 
-    }
-
-    @Test
-    @DisplayName("updateReading – Successful")
-    void updateReadingTest_success() {
-
-    }
-
-    @Test
-    @DisplayName("updateReading – Reading not existing")
-    void updateReadingTest_notFound() {
-
-    }
-
-    @Test
-    @DisplayName("updateReading – SQL-Exception")
-    void updateReadingTest_sqlException() {
-
-    }
-
-    @Test
-    @DisplayName("deleteReading – Successful")
-    void deleteReadingTest_success() {
-
-    }
-
-    @Test
-    @DisplayName("deleteReading – Reading not existing")
-    void deleteReadingTest_notFound() {
-
-    }
-
-    @Test
-    @DisplayName("deleteReading – SQL-Exception")
-    void deleteReadingTest_sqlException() {
-
+        }
     }
 }
