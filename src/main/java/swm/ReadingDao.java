@@ -1,4 +1,143 @@
 package swm;
 
+import swm.model.*;
+
+import java.sql.*;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
 public class ReadingDao {
+
+    private Connection connection;
+
+    public ReadingDao(Connection connection) {
+        this.connection = connection;
+    }
+
+    public void createReading(Reading reading) throws SQLException {
+        if (reading.getCustomer() == null || reading.getCustomer().getId() == null) { //TODO: Why double check for IllegalArgument twice??
+            throw new IllegalArgumentException("A reading must contain a valid customer.");
+        }
+
+        //TODO: If the Reading contains a Customer that isn't in de the DB it should be added. Only after that the Reading should be applied.
+        String sql = """
+                    INSERT INTO reading (id, customer_id, date_of_reading, kind_of_meter, meter_count, meter_id, comment, substitute)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                """;
+        try (PreparedStatement pst = connection.prepareStatement(sql)) {
+            pst.setObject(1, reading.getId());
+            pst.setObject(2, reading.getCustomer().getId());
+            pst.setObject(3, reading.getDateOfReading());
+            pst.setString(4, reading.getKindOfMeter().toString());
+            pst.setDouble(5, reading.getMeterCount());
+            pst.setString(6, reading.getMeterId());
+            pst.setString(7, reading.getComment());
+            pst.setBoolean(8, reading.getSubstitute());
+            pst.executeUpdate();
+        }
+    }
+
+    public Reading readReading(UUID id, CustomerDao customerDao) throws SQLException {
+        String sql = "SELECT * FROM reading WHERE id = ?";
+        try (PreparedStatement pst = connection.prepareStatement(sql)) {
+            pst.setObject(1, id);
+            ResultSet rs = pst.executeQuery();
+            if (rs.next()) {
+                UUID customerId = UUID.fromString(rs.getString("customer_id"));
+                Customer customer = customerDao.readCustomer(customerId);
+                Reading reading = new Reading();
+                reading.setId(UUID.fromString(rs.getString("id")));
+                reading.setComment(rs.getString("comment"));
+                reading.setDateOfReading(rs.getDate("date_of_reading").toLocalDate());
+                reading.setMeterCount(rs.getDouble("meter_count"));
+                reading.setMeterId(rs.getString("meter_id"));
+                reading.setCustomer(customer);
+                reading.setSubstitute(rs.getBoolean("substitute"));
+                reading.setKindOfMeter(Reading.KindOfMeter.valueOf(rs.getString("kind_of_meter")));
+                return reading;
+                /*
+                return new Reading(
+                        UUID.fromString(rs.getString("id")),
+                        rs.getString("comment"),
+                        rs.getDate("date_of_reading").toLocalDate(),
+                        rs.getDouble("meter_count"),
+                        rs.getString("meter_id"),
+                        customer,
+                        rs.getBoolean("substitute"),
+                        KindOfMeter.valueOf(rs.getString("kind_of_meter"))
+                );
+                */
+            }
+            return null;
+        }
+    }
+
+    public List<Reading> readAllReadings(CustomerDao customerDao) throws SQLException {
+        List<Reading> readings = new ArrayList<>();
+        String sql = "SELECT * FROM reading";
+        try (PreparedStatement pst = connection.prepareStatement(sql)) {
+            ResultSet rs = pst.executeQuery();
+            while (rs.next()) {
+                UUID customerId = UUID.fromString(rs.getString("customer_id"));
+                Customer customer = customerDao.readCustomer(customerId);
+                Reading reading = new Reading();
+                reading.setId(UUID.fromString(rs.getString("id")));
+                reading.setComment(rs.getString("comment"));
+                reading.setDateOfReading(rs.getDate("date_of_reading").toLocalDate());
+                reading.setMeterCount(rs.getDouble("meter_count"));
+                reading.setMeterId(rs.getString("meter_id"));
+                reading.setCustomer(customer);
+                reading.setSubstitute(rs.getBoolean("substitute"));
+                reading.setKindOfMeter(Reading.KindOfMeter.valueOf(rs.getString("kind_of_meter")));
+                readings.add(reading);
+                /*
+                UUID customerId = UUID.fromString(rs.getString("id"));
+                Customer customer = customerDao.readCustomerWithId(customerId);
+                readings.add(new Reading(
+                        UUID.fromString(rs.getString("id")),
+                        rs.getString("comment"),
+                        rs.getDate("date_of_reading").toLocalDate(),
+                        rs.getDouble("meter_count"),
+                        rs.getString("meter_id"),
+                        customer,
+                        rs.getBoolean("substitute"),
+                        KindOfMeter.valueOf(rs.getString("kind_of_meter"))
+                ));
+                */
+            }
+        }
+        return readings;
+    }
+
+    public void updateReading(UUID id, Reading reading) throws SQLException {
+        if (reading.getCustomer() == null || reading.getCustomer().getId() == null) {
+            throw new IllegalArgumentException("A reading must contain a valid customer.");
+        }
+
+        String sql = """
+            UPDATE reading SET customer_id = ?, date_of_reading = ?, kind_of_meter = ?, 
+            meter_count = ?, meter_id = ?, comment = ?, substitute = ? WHERE id = ?
+        """;
+        try (PreparedStatement pst = connection.prepareStatement(sql)) {
+            pst.setObject(1, reading.getCustomer().getId());
+            pst.setObject(2, reading.getDateOfReading());
+            pst.setObject(3, reading.getKindOfMeter().toString());
+            pst.setDouble(4, reading.getMeterCount());
+            pst.setString(5, reading.getMeterId());
+            pst.setString(6, reading.getComment());
+            pst.setBoolean(7, reading.getSubstitute());
+            pst.setObject(8, id);
+            pst.executeUpdate();
+
+        }
+    }
+
+    public void deleteReading(UUID id) throws SQLException {
+        String sql = "DELETE FROM reading WHERE id = ?";
+        try (PreparedStatement pst = connection.prepareStatement(sql)) {
+            pst.setObject(1, id);
+            pst.executeUpdate();
+        }
+    }
 }

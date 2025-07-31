@@ -29,7 +29,7 @@ public class CustomerDao {
         }
     }
 
-    public Customer readCustomerWithId(UUID id){
+    public Customer readCustomer(UUID id){
         String sqlRead = "SELECT * FROM customer WHERE id = ?";
         try(PreparedStatement pst = con.prepareStatement(sqlRead)){
             pst.setObject(1, id);
@@ -49,7 +49,7 @@ public class CustomerDao {
         return null;
     }
 
-    public List<Customer> showAllCustomers(){
+    public List<Customer> readAllCustomers(){
         String sqlRead = "SELECT * FROM customer";
         List<Customer> customers = new ArrayList<>();
         try(PreparedStatement pst = con.prepareStatement(sqlRead)) {

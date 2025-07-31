@@ -18,7 +18,7 @@ public class Reading {
     
     public static enum KindOfMeter {
         HEIZUNG, STROM, UNBEKANNT, WASSER;
-     }
+    }
 
     public String getComment() {
 	return comment;
