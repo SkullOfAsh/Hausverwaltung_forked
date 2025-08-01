@@ -1,5 +1,6 @@
 package swm.test;
 
+import org.checkerframework.checker.units.qual.C;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.Nested;
 import swm.CustomerDao;
@@ -37,15 +38,15 @@ public class CustomerDaoTest {
     @BeforeEach
     void setUp() throws Exception {
         connection = java.sql.DriverManager.getConnection("jdbc:h2:mem:testdb;DB_CLOSE_DELAY=-1");
-        try (var stmt = connection.createStatement()) {
-            stmt.execute("CREATE TABLE IF NOT EXISTS customer (" +
+        try (var statement = connection.createStatement()) {
+            statement.execute("CREATE TABLE IF NOT EXISTS customer (" +
                     "id UUID PRIMARY KEY," +
                     "first_name VARCHAR(100)," +
                     "last_name VARCHAR(100)," +
                     "gender VARCHAR(1)," +
                     "birth_date DATE)");
 
-            stmt.execute("""
+            statement.execute("""
             CREATE TABLE IF NOT EXISTS reading (
                 id UUID PRIMARY KEY,
                 customer_id UUID,
@@ -65,9 +66,9 @@ public class CustomerDaoTest {
 
     @AfterEach
     void tearDown() throws Exception {
-        try (var stmt = connection.createStatement()) {
-            stmt.execute("DROP TABLE IF EXISTS reading");
-            stmt.execute("DROP TABLE IF EXISTS customer");
+        try (var statement = connection.createStatement()) {
+            statement.execute("DROP TABLE IF EXISTS reading");
+            statement.execute("DROP TABLE IF EXISTS customer");
         }
         if (connection != null && !connection.isClosed()) {
             connection.close();
@@ -93,26 +94,33 @@ public class CustomerDaoTest {
 
             Customer getCustomer = customerDao.readCustomer(uuid);
 
-            //assertNotNull(getCustomer);
-            assertEquals(uuid, getCustomer.getId());
-            assertEquals("Falk", getCustomer.getFirstName());
-            assertEquals("Penzkirschner", getCustomer.getLastName());
-            assertEquals(Customer.Gender.M, getCustomer.getGender());
-            assertEquals(LocalDate.of(2003, 5, 1), getCustomer.getBirthDate());
+            assertNotNull(getCustomer,"Customer should nod be null");
+            assertEquals(uuid, getCustomer.getId(), "Object id and DB id should match");
+            assertEquals("Falk", getCustomer.getFirstName(), "Object firstName and DB firstName should match");
+            assertEquals("Penzkirschner", getCustomer.getLastName(), "Object lastName and DB lastName should match");
+            assertEquals(Customer.Gender.M, getCustomer.getGender(), "Object gender and DB gender should match");
+            assertEquals(LocalDate.of(2003, 5, 1), getCustomer.getBirthDate(), "Object date and DB date should match");
 
         }
 
         @Test
         @DisplayName("createCustomer – SQL-Exception")
         void createCustomerTest_sqlException() {
-            Customer customer = new Customer();
-            customer.setId(UUID.randomUUID());
-            customer.setFirstName(null); // NOT NULL-Feld
-            customer.setLastName("Penzkirschner");
-            customer.setGender(Customer.Gender.M);
-            customer.setBirthDate(LocalDate.of(2003, 5, 1));
+            assertThrows(SQLException.class, () -> {
+                try (var stmt = connection.createStatement()) {
+                    stmt.execute("DROP TABLE customer");
+                }
 
-            assertThrows(SQLException.class, () -> customerDao.createCustomer(customer));
+                UUID uuid = UUID.randomUUID();
+                Customer customer = new Customer();
+                customer.setId(uuid);
+                customer.setFirstName("Falk");
+                customer.setLastName("Penzkirschner");
+                customer.setGender(Customer.Gender.M);
+                customer.setBirthDate(LocalDate.of(2003, 5, 1));
+
+                customerDao.createCustomer(customer);
+            }, "Should throw SQL-Exception");
         }
     }
 
@@ -134,11 +142,11 @@ public class CustomerDaoTest {
 
             Customer getCustomer = customerDao.readCustomer(uuid);
 
-            assertEquals(uuid, getCustomer.getId());
-            assertEquals("Falk", getCustomer.getFirstName());
-            assertEquals("Penzkirschner", getCustomer.getLastName());
-            assertEquals(Customer.Gender.M, getCustomer.getGender());
-            assertEquals(LocalDate.of(2003, 5, 1), getCustomer.getBirthDate());
+            assertEquals(uuid, getCustomer.getId(),"Object id and DB id should match");
+            assertEquals("Falk", getCustomer.getFirstName(),"Object firstName and DB firstName should match");
+            assertEquals("Penzkirschner", getCustomer.getLastName(),"Object lastName and DB lastName should match");
+            assertEquals(Customer.Gender.M, getCustomer.getGender(),"Object gender and DB gender should match");
+            assertEquals(LocalDate.of(2003, 5, 1), getCustomer.getBirthDate(),"Object date and DB date should match");
         }
 
         @Test
@@ -157,13 +165,19 @@ public class CustomerDaoTest {
 
             Customer getCustomer = customerDao.readCustomer(uuid2);
 
-            assertNull(getCustomer);
+            assertNull(getCustomer,"Customer should be null");
         }
 
         @Test
         @DisplayName("readCustomer – SQL-Exception")
         void readCustomerTest_sqlException() {
+            assertThrows(SQLException.class, () -> {
+                try (var statement = connection.createStatement()) {
+                    statement.execute("DROP TABLE customer");
+                }
 
+                customerDao.readCustomer(UUID.randomUUID());
+            }, "Should throw SQL-Exception");
         }
     }
 
@@ -185,14 +199,15 @@ public class CustomerDaoTest {
 
             var customerList = customerDao.readAllCustomers();
 
-            assertEquals(1, customerList.size());
+            assertEquals(1, customerList.size(),"CustomerList Size should be 1");
 
             Customer firstCustomer = customerList.getFirst();
-            assertEquals(uuid, firstCustomer.getId());
-            assertEquals("Falk", firstCustomer.getFirstName());
-            assertEquals("Penzkirschner", firstCustomer.getLastName());
-            assertEquals(Customer.Gender.M, firstCustomer.getGender());
-            assertEquals(LocalDate.of(2003, 5, 1), firstCustomer.getBirthDate());
+            assertEquals(uuid, firstCustomer.getId(),"Object id and DB id should match");
+            assertEquals("Falk", firstCustomer.getFirstName(),"Object firstName and DB firstName should match");
+            assertEquals("Penzkirschner", firstCustomer.getLastName(),"Object lastName and DB lastName should match");
+            assertEquals(Customer.Gender.M, firstCustomer.getGender(),"Object gender and DB gender should match");
+            assertEquals(LocalDate.of(2003, 5, 1), firstCustomer.getBirthDate(),"Object date and DB date should match");
+
         }
 
         @Test
@@ -200,13 +215,19 @@ public class CustomerDaoTest {
         void readAllCustomersTest_emptyList() throws SQLException {
             var customerList = customerDao.readAllCustomers();
 
-            assertTrue(customerList.isEmpty());
+            assertTrue(customerList.isEmpty(),"CustomerList should be empty");
         }
 
         @Test
         @DisplayName("readAllCustomers – SQL-Exception")
         void readAllCustomersTest_sqlException() {
+            assertThrows(SQLException.class, () -> {
+                try (var statement = connection.createStatement()) {
+                    statement.execute("DROP TABLE customer");
+                }
 
+                customerDao.readAllCustomers();
+            }, "Should throw SQL-Exception");
         }
     }
 
@@ -233,11 +254,11 @@ public class CustomerDaoTest {
             Customer getCustomer = customerDao.readCustomer(uuid);
 
             //assertNotNull(getCustomer);
-            assertEquals(uuid, getCustomer.getId());
-            assertEquals("Cemalettin", getCustomer.getFirstName());
-            assertEquals("Penzkirschner", getCustomer.getLastName());
-            assertEquals(Customer.Gender.M, getCustomer.getGender());
-            assertEquals(LocalDate.of(2003, 5, 1), getCustomer.getBirthDate());
+            assertEquals(uuid, getCustomer.getId(),"Object id and DB id should match");
+            assertEquals("Cemalettin", getCustomer.getFirstName(),"FirstName should be changed to Cemalettin");
+            assertEquals("Penzkirschner", getCustomer.getLastName(),"Object lastName and DB lastName should match");
+            assertEquals(Customer.Gender.M, getCustomer.getGender(),"Object gender and DB gender should match");
+            assertEquals(LocalDate.of(2003, 5, 1), getCustomer.getBirthDate(),"Object date and DB date should match");
         }
 
         @Test
@@ -257,12 +278,28 @@ public class CustomerDaoTest {
 
             Customer getCustomer = customerDao.readCustomer(uuid);
 
-            assertNull(getCustomer);
+            assertNull(getCustomer,"Customer should be null");
         }
 
         @Test
         @DisplayName("updateCustomer – SQL-Exception")
         void updateCustomerTest_sqlException() {
+            assertThrows(SQLException.class, () -> {
+                try (var statement = connection.createStatement()) {
+                    statement.execute("DROP TABLE customer");
+                }
+
+                UUID uuid = UUID.randomUUID();
+                Customer customer = new Customer();
+                customer.setId(uuid);
+                customer.setFirstName("Falk");
+                customer.setLastName("Penzkirschner");
+                customer.setGender(Customer.Gender.M);
+                customer.setBirthDate(LocalDate.of(2003,5,1));
+
+                customerDao.updateCustomer(customer);
+
+            }, "Should throw SQL-Exception");
 
         }
     }
@@ -288,7 +325,7 @@ public class CustomerDaoTest {
 
             var customerList = customerDao.readAllCustomers();
 
-            assertEquals(0, customerList.size());
+            assertEquals(0, customerList.size(),"CustomerList Size should be 0");
 
 
         }
@@ -309,14 +346,20 @@ public class CustomerDaoTest {
             customerDao.deleteCustomer(uuid2);
 
             var customerList = customerDao.readAllCustomers();
-            assertEquals(1, customerList.size());
-            assertEquals(uuid, customerList.getFirst().getId());
+            assertEquals(1, customerList.size(),"CustomerList Size should be 1");
+            assertEquals(uuid, customerList.getFirst().getId(),"Existing IDs should be equal");
         }
 
         @Test
         @DisplayName("deleteCustomer – SQL-Exception")
         void deleteCustomerTest_sqlException() {
+            assertThrows(SQLException.class, () -> {
+                try (var statement = connection.createStatement()) {
+                    statement.execute("DROP TABLE customer");
+                }
 
+                customerDao.deleteCustomer(UUID.randomUUID());
+            }, "Should throw SQL-Exception");
         }
     }
 }
