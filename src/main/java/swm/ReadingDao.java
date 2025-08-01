@@ -1,8 +1,13 @@
 package swm;
 
-import swm.model.*;
+import swm.model.Customer;
+import swm.model.Reading;
 
-import java.sql.*;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -35,6 +40,8 @@ public class ReadingDao {
             pst.setString(7, reading.getComment());
             pst.setBoolean(8, reading.getSubstitute());
             pst.executeUpdate();
+        } catch (Exception e) {
+            throw new SQLException(e);
         }
     }
 
@@ -69,8 +76,10 @@ public class ReadingDao {
                 );
                 */
             }
-            return null;
+        } catch (Exception e) {
+            throw new SQLException(e);
         }
+        return null;
     }
 
     public List<Reading> readAllReadings(CustomerDao customerDao) throws SQLException {
@@ -106,6 +115,8 @@ public class ReadingDao {
                 ));
                 */
             }
+        } catch (Exception e) {
+            throw new SQLException(e);
         }
         return readings;
     }
@@ -116,9 +127,9 @@ public class ReadingDao {
         }
 
         String sql = """
-            UPDATE reading SET customer_id = ?, date_of_reading = ?, kind_of_meter = ?, 
-            meter_count = ?, meter_id = ?, comment = ?, substitute = ? WHERE id = ?
-        """;
+                    UPDATE reading SET customer_id = ?, date_of_reading = ?, kind_of_meter = ?, 
+                    meter_count = ?, meter_id = ?, comment = ?, substitute = ? WHERE id = ?
+                """;
         try (PreparedStatement pst = connection.prepareStatement(sql)) {
             pst.setObject(1, reading.getCustomer().getId());
             pst.setObject(2, reading.getDateOfReading());
@@ -129,7 +140,8 @@ public class ReadingDao {
             pst.setBoolean(7, reading.getSubstitute());
             pst.setObject(8, id);
             pst.executeUpdate();
-
+        } catch (Exception e) {
+            throw new SQLException(e);
         }
     }
 
@@ -138,6 +150,8 @@ public class ReadingDao {
         try (PreparedStatement pst = connection.prepareStatement(sql)) {
             pst.setObject(1, id);
             pst.executeUpdate();
+        } catch (Exception e) {
+            throw new SQLException(e);
         }
     }
 }

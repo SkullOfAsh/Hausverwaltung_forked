@@ -2,22 +2,27 @@ package swm;
 
 import swm.model.Customer;
 
-import java.sql.*;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Date;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
 public class CustomerDao {
-    private Connection con;
 
+    private Connection connection;
 
-    public CustomerDao(IDatabaseConnection dbConnection){
-        this.con = dbConnection.getConnection();
+    public CustomerDao(Connection connection) {
+        this.connection = connection;
     }
 
-    public void createCustomer(Customer customer){
-        String sqlCreate = "INSERT INTO customer (id, first_name, last_name, gender, birth_date) VALUES (?, ?, ?, ?, ?)";
-        try (PreparedStatement pst = con.prepareStatement(sqlCreate)){
+    public void createCustomer(Customer customer) throws SQLException {
+        String sql = "INSERT INTO customer (id, first_name, last_name, gender, birth_date) VALUES (?, ?, ?, ?, ?)";
+        try (PreparedStatement pst = connection.prepareStatement(sql)) {
             pst.setObject(1, customer.getId());
             pst.setString(2, customer.getFirstName());
             pst.setString(3, customer.getLastName());
@@ -25,16 +30,16 @@ public class CustomerDao {
             pst.setDate(5, Date.valueOf(customer.getBirthDate()));
             pst.executeUpdate();
         } catch (Exception e) {
-            throw new RuntimeException(e);
+            throw new SQLException(e);
         }
     }
 
-    public Customer readCustomer(UUID id){
-        String sqlRead = "SELECT * FROM customer WHERE id = ?";
-        try(PreparedStatement pst = con.prepareStatement(sqlRead)){
+    public Customer readCustomer(UUID id) throws SQLException {
+        String sql = "SELECT * FROM customer WHERE id = ?";
+        try (PreparedStatement pst = connection.prepareStatement(sql)) {
             pst.setObject(1, id);
             ResultSet rs = pst.executeQuery();
-            if(rs.next()){
+            if (rs.next()) {
                 Customer customer = new Customer();
                 customer.setId(UUID.fromString(rs.getString("id")));
                 customer.setFirstName(rs.getString("first_name"));
@@ -44,17 +49,17 @@ public class CustomerDao {
                 return customer;
             }
         } catch (Exception e) {
-            throw new RuntimeException(e);
+            throw new SQLException(e);
         }
         return null;
     }
 
-    public List<Customer> readAllCustomers(){
-        String sqlRead = "SELECT * FROM customer";
+    public List<Customer> readAllCustomers() throws SQLException {
         List<Customer> customers = new ArrayList<>();
-        try(PreparedStatement pst = con.prepareStatement(sqlRead)) {
+        String sql = "SELECT * FROM customer";
+        try (PreparedStatement pst = connection.prepareStatement(sql)) {
             ResultSet rs = pst.executeQuery();
-            while (rs.next()){
+            while (rs.next()) {
                 Customer customer = new Customer();
                 customer.setId(UUID.fromString(rs.getString("id")));
                 customer.setFirstName(rs.getString("first_name"));
@@ -64,14 +69,14 @@ public class CustomerDao {
                 customers.add(customer);
             }
         } catch (Exception e) {
-            throw new RuntimeException(e);
+            throw new SQLException(e);
         }
         return customers;
     }
 
-    public void updateCustomer(Customer customer){
-        String sqlUpdate = "UPDATE customer SET first_name = ?, last_name = ?, gender = ?, birth_date = ? WHERE id = ?";
-        try (PreparedStatement pst = con.prepareStatement(sqlUpdate)){
+    public void updateCustomer(Customer customer) throws SQLException {
+        String sql = "UPDATE customer SET first_name = ?, last_name = ?, gender = ?, birth_date = ? WHERE id = ?";
+        try (PreparedStatement pst = connection.prepareStatement(sql)) {
             pst.setString(1, customer.getFirstName());
             pst.setString(2, customer.getLastName());
             pst.setString(3, customer.getGender().name());
@@ -79,14 +84,14 @@ public class CustomerDao {
             pst.setObject(5, customer.getId());
             pst.executeUpdate();
         } catch (Exception e) {
-            throw new RuntimeException(e);
+            throw new SQLException(e);
         }
     }
 
-    public void deleteCustomer(UUID customerId){
-        String sqlSetNull = "UPDATE reading SET customer_id = NULL where customer_id = ?";
+    public void deleteCustomer(UUID customerId) throws SQLException {
+        String sql = "UPDATE reading SET customer_id = NULL where customer_id = ?";
 
-        try(PreparedStatement pst = con.prepareStatement(sqlSetNull)){
+        try (PreparedStatement pst = connection.prepareStatement(sql)) {
             pst.setObject(1, customerId);
             pst.executeUpdate();
         } catch (Exception e) {
@@ -94,13 +99,11 @@ public class CustomerDao {
         }
 
         String sqlDelete = "DELETE FROM customer WHERE id = ?";
-        try(PreparedStatement pst = con.prepareStatement(sqlDelete)) {
+        try (PreparedStatement pst = connection.prepareStatement(sqlDelete)) {
             pst.setObject(1, customerId);
             pst.executeUpdate();
         } catch (Exception e) {
-            throw new RuntimeException(e);
+            throw new SQLException(e);
         }
     }
-
-
 }
