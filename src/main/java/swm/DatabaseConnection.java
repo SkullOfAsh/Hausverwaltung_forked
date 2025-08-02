@@ -39,7 +39,7 @@ public class DatabaseConnection implements IDatabaseConnection {
                     id UUID PRIMARY KEY,
                     first_name  VARCHAR(100),
                     last_name VARCHAR(100),
-                    gender VARCHAR(1), --D, M, U, W,
+                    gender VARCHAR(1), /*D, M, U, W,*/
                     birth_date DATE);
                     """;
 
@@ -71,8 +71,8 @@ public class DatabaseConnection implements IDatabaseConnection {
         try(Statement st = connection.createStatement()) {
             String removeCustomer = "DROP TABLE IF EXISTS customer";
             String removeReading = "DROP TABLE IF EXISTS reading";
-            st.executeUpdate(removeCustomer);
             st.executeUpdate(removeReading);
+            st.executeUpdate(removeCustomer);
             System.out.println("Tables were successfully deleted.");
         }catch (final Exception e){
             System.out.println("Error: " + e.getMessage());
@@ -82,10 +82,14 @@ public class DatabaseConnection implements IDatabaseConnection {
     @Override
     public void truncateAllTables() {
         try(Statement st = connection.createStatement()) {
-            String truncateCustomer = "TRUNCATE TABLE IF EXISTS customer";
-            String truncateReading = "TRUNCATE TABLE IF EXISTS reading";
-            st.executeUpdate(truncateCustomer);
+            st.execute("SET FOREIGN_KEY_CHECKS = 0");
+
+            String truncateCustomer = "TRUNCATE TABLE customer";
+            String truncateReading = "TRUNCATE TABLE reading";
             st.executeUpdate(truncateReading);
+            st.executeUpdate(truncateCustomer);
+
+            st.execute("SET FOREIGN_KEY_CHECKS = 1");
         }catch (final Exception e){
             System.out.println("Error: " + e.getMessage());
         }

@@ -4,6 +4,7 @@ import org.checkerframework.checker.units.qual.C;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.Nested;
 import swm.CustomerDao;
+import swm.DatabaseConnection;
 import swm.ReadingDao;
 import swm.model.Customer;
 
@@ -37,6 +38,9 @@ public class CustomerDaoTest {
 
     @BeforeEach
     void setUp() throws Exception {
+        //TODO: use createAllTables from DatabaseConnection?
+        //DatabaseConnection databaseConnection = new DatabaseConnection();
+        //databaseConnection.createAllTables();
         connection = java.sql.DriverManager.getConnection("jdbc:h2:mem:testdb;DB_CLOSE_DELAY=-1");
         try (var statement = connection.createStatement()) {
             statement.execute("CREATE TABLE IF NOT EXISTS customer (" +
