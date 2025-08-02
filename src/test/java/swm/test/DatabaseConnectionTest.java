@@ -31,13 +31,23 @@ public class DatabaseConnectionTest {
         Assertions.assertNotNull(connection, "Connection should not be null");
     }
 
+    @Test
+    @DisplayName("closeConnectionTest - Connection is null")
+    public void closeConnectionTest_ifNull() throws SQLException {
+        DatabaseConnection databaseConnectionFailure = new DatabaseConnection();
+        Assertions.assertDoesNotThrow(databaseConnectionFailure::closeConnection,
+                "Problem should have been handled by exception");
+    }
+
+
+    //Tests for Missed Instructions
     @Nested
     @DisplayName("Tests for createAllTables")
     class createAllTablesTests{
 
         @Test
         @DisplayName("createAllTables - Successful")
-        public void createAllTables_success() throws SQLException {
+        public void createAllTablesTest_success() throws SQLException {
             db.createAllTables();
             var meta = db.getConnection().getMetaData();
             ResultSet rs = meta.getTables(null, null, "customer", null);
@@ -51,7 +61,7 @@ public class DatabaseConnectionTest {
 
         @Test
         @DisplayName("createAllTables - SQL-Exception")
-        public void createAllTables_sqlException() throws SQLException {
+        public void createAllTablesTest_sqlException() throws SQLException {
             db.closeConnection();
             Assertions.assertDoesNotThrow(() ->
                     db.createAllTables(), "Problem should have been handled by exception");
@@ -63,7 +73,7 @@ public class DatabaseConnectionTest {
     class removeAllTablesTests{
         @Test
         @DisplayName("removeAllTables - Successful")
-        public void removeAllTables_success() throws SQLException {
+        public void removeAllTablesTest_success() throws SQLException {
             db.createAllTables();
             db.removeAllTables();
 
@@ -80,7 +90,7 @@ public class DatabaseConnectionTest {
 
         @Test
         @DisplayName("removeAllTables - SQL-Exception")
-        public void removeAllTables_sqlException() throws SQLException {
+        public void removeAllTablesTest_sqlException() throws SQLException {
             db.createAllTables();
             db.closeConnection();
             Assertions.assertDoesNotThrow(() ->
@@ -93,15 +103,15 @@ public class DatabaseConnectionTest {
     class truncateAllTablesTests{
         @Test
         @DisplayName("truncateAllTables - Successful")
-        public void truncateAllTables_success() throws SQLException {
+        public void truncateAllTablesTest_success() throws SQLException {
             UUID customerId = UUID.randomUUID();
             UUID readingId = UUID.randomUUID();
             db.createAllTables();
             try(Statement statement = db.getConnection().createStatement()) {
                 statement.executeUpdate("INSERT INTO customer (id, first_name, last_name, gender, birth_date)" +
                         "VALUES ('" + customerId.toString() + "', 'Falk', 'Penzkischner', 'M', '2003-05-01')");
-                statement.executeUpdate("INSERT INTO reading (id, customer_id, date_of_reading, kind_of_meter, meter_count, meter_id, comment, substitute)\n" +
-                        "                    VALUES ('" + readingId.toString() + "','" + customerId.toString() + "', '2025-08-02', 'water', 1520.5, '123', 'water-test', false)");
+                statement.executeUpdate("INSERT INTO reading (id, customer_id, date_of_reading, kind_of_meter, meter_count, meter_id, comment, substitute)" +
+                        "VALUES ('" + readingId.toString() + "','" + customerId.toString() + "', '2025-08-02', 'water', 1520.5, '123', 'water-test', false)");
 
                 db.truncateAllTables();
 
@@ -116,11 +126,13 @@ public class DatabaseConnectionTest {
 
         @Test
         @DisplayName("truncateAllTables - SQL-Exception")
-        public void truncateAllTables_sqlException() throws SQLException {
+        public void truncateAllTablesTest_sqlException() throws SQLException {
             db.createAllTables();
             db.closeConnection();
             Assertions.assertDoesNotThrow(()
                     -> db.truncateAllTables(), "Problem should have been handled by exception");
         }
     }
+
+    //Console: mvn clean test site
 }
