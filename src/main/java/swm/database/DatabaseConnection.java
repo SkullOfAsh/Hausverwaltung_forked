@@ -1,4 +1,4 @@
-package swm;
+package swm.database;
 
 import java.sql.Connection;
 import java.sql.DriverManager;

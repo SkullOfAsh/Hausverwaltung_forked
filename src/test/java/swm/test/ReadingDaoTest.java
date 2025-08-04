@@ -3,13 +3,9 @@ package swm.test;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.Nested;
 
-import swm.ReadingDao;
-import swm.model.Reading;
+import swm.Reading.ReadingDao;
 
 import java.sql.Connection;
-import java.util.UUID;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 
 public class ReadingDaoTest {

@@ -1,7 +1,7 @@
-package swm;
+package swm.Reading;
 
-import swm.model.Customer;
-import swm.model.Reading;
+import swm.customer.Customer;
+import swm.customer.CustomerDao;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;

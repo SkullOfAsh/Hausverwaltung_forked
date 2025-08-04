@@ -1,12 +1,10 @@
 package swm.test;
 
-import org.checkerframework.checker.units.qual.C;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.Nested;
-import swm.CustomerDao;
-import swm.DatabaseConnection;
-import swm.ReadingDao;
-import swm.model.Customer;
+import swm.customer.CustomerDao;
+import swm.Reading.ReadingDao;
+import swm.customer.Customer;
 
 import java.sql.Connection;
 import java.sql.SQLException;

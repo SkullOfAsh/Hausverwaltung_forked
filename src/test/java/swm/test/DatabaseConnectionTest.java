@@ -1,8 +1,7 @@
 package swm.test;
 
 import org.junit.jupiter.api.*;
-import org.junit.jupiter.api.Assertions.*;
-import swm.DatabaseConnection;
+import swm.database.DatabaseConnection;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;

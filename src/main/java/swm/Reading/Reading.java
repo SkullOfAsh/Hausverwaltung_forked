@@ -1,4 +1,6 @@
-package swm.model;
+package swm.Reading;
+
+import swm.customer.Customer;
 
 import java.time.LocalDate;
 import java.util.UUID;
