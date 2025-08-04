@@ -9,7 +9,10 @@ public class Server {
         Javalin app = Javalin.create().start(8080);
         System.out.println("Start server");
         System.out.println(url);
-        app.get("/helloworld", ctx -> ctx.result("Hello World!"));
+        app.get("/helloworld", ctx -> {
+            ctx.result("Hello World!");
+            System.out.println("Hello World request received");
+        });
         System.out.println("Ready for Requests....");
     }
 
