@@ -1,4 +1,165 @@
 package swm.customer;
+import io.javalin.Javalin;
+import org.everit.json.schema.loader.SchemaLoader;
+import org.json.*;
+import swm.customer.Customer;
+import swm.customer.CustomerDao;
+
+import org.everit.json.schema.Schema;
+import java.io.InputStream;
+import java.sql.Connection;
+import java.util.List;
+import java.util.UUID;
+
+import io.javalin.Javalin;
+import io.javalin.http.Context;
+import io.javalin.http.HttpResponseException;
+
+import org.everit.json.schema.loader.SchemaLoader;
+import org.json.JSONObject;
+import org.json.JSONTokener;
+
+import swm.customer.Customer;
+import swm.customer.CustomerDao;
+
+import java.io.InputStream;
+import java.sql.Connection;
+import java.util.UUID;
+
 
 public class CustomerController {
+    private final CustomerDao customerDao;
+    private final Schema schemaCustomer;
+    private final Schema schemaCustomerList;
+
+    public CustomerController(Connection connection, Schema schemaCustomer, Schema schemaCustomerList) {
+        this.customerDao = new CustomerDao(connection);
+        this.schemaCustomer = loadSchemaCustomer("schemas/customer.json");
+        this.schemaCustomerList = loadSchemaCustomer("schemas/customers.json");
+    }
+
+    private Schema loadSchemaCustomer(String schemaPath){
+        try(InputStream inputStream = getClass().getClassLoader().getResourceAsStream(schemaPath)) {
+            if (inputStream == null){
+                throw new RuntimeException("Could not find schema data.");
+            }
+            JSONObject jsonObject = new JSONObject(new JSONTokener(inputStream));
+            return SchemaLoader.load(jsonObject);
+        }catch (Exception e) {
+            throw new RuntimeException("Error loading JSON Schema: " + e.getMessage());
+        }
+    }
+
+    public void registerRoutes(Javalin app){
+        app.post("/customer", this::createCustomer);
+        app.put("/customer", this::updateCustomer);
+        app.put("/customer", this::readAllCustomers);
+    }
+
+    private void createCustomer(Context ctx){
+        try {
+            JSONObject jsonObject = new JSONObject(ctx.body());
+            schemaCustomer.validate(jsonObject);
+
+            JSONObject objectCustomer = jsonObject.getJSONObject("customer");
+
+            Customer customer = new Customer();
+            customer.setFirstName(objectCustomer.getString("firstname"));
+            customer.setLastName(objectCustomer.getString("lastName"));
+            customer.setGender(Customer.Gender.valueOf(objectCustomer.getString("gender")));
+
+            if(objectCustomer.has("birthDate") && !objectCustomer.isNull("birthDate")){
+                customer.setBirthDate(java.time.LocalDate.parse(objectCustomer.getString("birthDate")));
+            }
+
+            if (objectCustomer.has("id") && !objectCustomer.isNull("id")) {
+                customer.setId(UUID.fromString(objectCustomer.getString("id")));
+            } else {
+                customer.setId(UUID.randomUUID());
+            }
+
+            customerDao.createCustomer(customer);
+
+            ctx.status(201).result("New customer was created.");
+            ctx.json(customer);
+
+        } catch (org.everit.json.schema.ValidationException e) {
+            ctx.status(400).result("Invalid customer object. Exception: " + e.getMessage());
+        } catch (Exception e){
+            ctx.status(400).result("Error while trying to create customer. Exception: " + e.getMessage());
+        }
+    }
+
+    private void updateCustomer(Context ctx){
+        try {
+            JSONObject jsonObject = new JSONObject(ctx.body());
+            schemaCustomer.validate(jsonObject);
+
+            JSONObject objectCustomer = jsonObject.getJSONObject("customer");
+
+            if (!objectCustomer.has("id") || objectCustomer.isNull("id") || objectCustomer.getString("id").isBlank()) {
+                ctx.status(400).result("ID ist missing.");
+                return;
+            }
+
+            UUID id = UUID.fromString(objectCustomer.getString("id"));
+
+            Customer customerExist = customerDao.readCustomer(id);
+            if (customerExist == null) {
+                ctx.status(404).result("Customer not found");
+                return;
+            }
+
+            Customer customerUpdate = new Customer();
+
+            customerUpdate.setId(id);
+            customerUpdate.setFirstName(objectCustomer.getString("firstName"));
+            customerUpdate.setLastName(objectCustomer.getString("lastName"));
+            customerUpdate.setGender(Customer.Gender.valueOf(objectCustomer.getString("gender")));
+            if (objectCustomer.has("birthDate") && !objectCustomer.isNull("birthDate")) {
+                customerUpdate.setBirthDate(java.time.LocalDate.parse(objectCustomer.getString("birthDate")));
+            }
+
+            customerDao.updateCustomer(customerUpdate);
+
+            ctx.status(200).result("Customer was updated");
+        } catch (org.everit.json.schema.ValidationException e) {
+            ctx.status(400).result("Invalid customer object. Exception: " + e.getMessage());
+        } catch (Exception e){
+            ctx.status(400).result("Error while trying to create customer. Exception: " + e.getMessage());
+        }
+    }
+
+    private void readAllCustomers(Context ctx){
+        try {
+            List<Customer> customerList = customerDao.readAllCustomers();
+            JSONArray jsonArray = new JSONArray();
+
+            for (Customer customer : customerList){
+                JSONObject arrayObject = new JSONObject();
+                arrayObject.put("id", customer.getId().toString());
+                arrayObject.put("firstName", customer.getFirstName());
+                arrayObject.put("lastName", customer.getLastName());
+                arrayObject.put("gender", customer.getGender().name());
+                if (customer.getBirthDate() != null) {
+                    arrayObject.put("birthDate", customer.getBirthDate().toString());
+                } else {
+                    arrayObject.put("birthDate", JSONObject.NULL);
+                }
+
+                jsonArray.put(arrayObject);
+            }
+
+            JSONObject responseObject = new JSONObject();
+            responseObject.put("customers", jsonArray);
+
+            schemaCustomerList.validate(responseObject);
+
+            ctx.status(200).json(responseObject.toMap());
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
+    }
+
 }
+
