@@ -1,6 +1,7 @@
 package swm.server;
 
 import io.javalin.Javalin;
+import swm.Reading.ReadingController;
 
 public class Server {
 
@@ -10,8 +11,11 @@ public class Server {
         System.out.println("Start server");
         System.out.println(url);
         app.get("/helloworld", ctx -> {
-            ctx.result("Hello World!");
+            ReadingController readingController = new ReadingController();
+            String data = readingController.getReading();
+            ctx.json(data);
             System.out.println("Hello World request received");
+            ctx.status(201);
         });
         System.out.println("Ready for Requests....");
     }
