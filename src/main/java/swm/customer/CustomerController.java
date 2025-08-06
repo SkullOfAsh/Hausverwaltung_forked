@@ -8,6 +8,7 @@ import swm.customer.CustomerDao;
 import org.everit.json.schema.Schema;
 import java.io.InputStream;
 import java.sql.Connection;
+import java.sql.SQLException;
 import java.util.List;
 import java.util.UUID;
 
@@ -31,11 +32,13 @@ public class CustomerController {
     private final CustomerDao customerDao;
     private final Schema schemaCustomer;
     private final Schema schemaCustomerList;
+    private final Schema schemaCustomerXReading;
 
-    public CustomerController(Connection connection, Schema schemaCustomer, Schema schemaCustomerList) {
+    public CustomerController(Connection connection, Schema schemaCustomer, Schema schemaCustomerList, Schema schemaCustomerXReading) {
         this.customerDao = new CustomerDao(connection);
         this.schemaCustomer = loadSchemaCustomer("schemas/customer.json");
         this.schemaCustomerList = loadSchemaCustomer("schemas/customers.json");
+        this.schemaCustomerXReading = loadSchemaCustomer("schemas/customerXReading.json");
     }
 
     private Schema loadSchemaCustomer(String schemaPath){
@@ -53,7 +56,9 @@ public class CustomerController {
     public void registerRoutes(Javalin app){
         app.post("/customer", this::createCustomer);
         app.put("/customer", this::updateCustomer);
-        app.put("/customer", this::readAllCustomers);
+        app.get("/customer", this::readAllCustomers);
+        app.get("/customer", this::readCustomer);
+        app.delete("/customer", this::deleteCustomer);
     }
 
     private void createCustomer(Context ctx){
@@ -136,18 +141,18 @@ public class CustomerController {
             JSONArray jsonArray = new JSONArray();
 
             for (Customer customer : customerList){
-                JSONObject arrayObject = new JSONObject();
-                arrayObject.put("id", customer.getId().toString());
-                arrayObject.put("firstName", customer.getFirstName());
-                arrayObject.put("lastName", customer.getLastName());
-                arrayObject.put("gender", customer.getGender().name());
+                JSONObject jsonObject = new JSONObject();
+                jsonObject.put("id", customer.getId().toString());
+                jsonObject.put("firstName", customer.getFirstName());
+                jsonObject.put("lastName", customer.getLastName());
+                jsonObject.put("gender", customer.getGender().name());
                 if (customer.getBirthDate() != null) {
-                    arrayObject.put("birthDate", customer.getBirthDate().toString());
+                    jsonObject.put("birthDate", customer.getBirthDate().toString());
                 } else {
-                    arrayObject.put("birthDate", JSONObject.NULL);
+                    jsonObject.put("birthDate", JSONObject.NULL);
                 }
 
-                jsonArray.put(arrayObject);
+                jsonArray.put(jsonObject);
             }
 
             JSONObject responseObject = new JSONObject();
@@ -158,6 +163,69 @@ public class CustomerController {
             ctx.status(200).json(responseObject.toMap());
         } catch (Exception e) {
             throw new RuntimeException(e);
+        }
+    }
+
+    private void readCustomer(Context ctx){
+        try {
+            UUID id = UUID.fromString(ctx.pathParam("uuid"));
+
+            Customer customer = customerDao.readCustomer(id);
+            if (customer == null) {
+                ctx.status(404).result("Customer not found");
+                return;
+            }
+
+            JSONObject jsonObject = new JSONObject();
+            jsonObject.put("id", customer.getId().toString());
+            jsonObject.put("firstName", customer.getFirstName());
+            jsonObject.put("lastName", customer.getLastName());
+            jsonObject.put("gender", customer.getGender().name());
+            if (customer.getBirthDate() != null) {
+                jsonObject.put("birthDate", customer.getBirthDate().toString());
+            } else {
+                jsonObject.put("birthDate", JSONObject.NULL);
+            }
+
+            JSONObject customerJson = new JSONObject();
+            customerJson.put("customer", jsonObject);
+
+            schemaCustomer.validate(customerJson);
+
+
+            ctx.status(200).json(customerJson.toMap());
+
+        } catch (org.everit.json.schema.ValidationException e) {
+            ctx.status(400).result("Invalid customer object. Exception: " + e.getMessage());
+        } catch (Exception e){
+            ctx.status(400).result("Error while trying to read customer. Exception: " + e.getMessage());
+        }
+    }
+
+    private void deleteCustomer(Context ctx){
+        try {
+            UUID id = UUID.fromString(ctx.pathParam("uuid"));
+
+            Customer customer = customerDao.readCustomer(id);
+            if (customer == null) {
+                ctx.status(404).result("Customer not found");
+                return;
+            }
+
+            customerDao.deleteCustomer(id);
+
+            JSONObject jsonObject = new JSONObject();
+            jsonObject.put("customer", jsonObject);
+
+            schemaCustomer.validate(jsonObject);
+
+
+            ctx.status(200).json(jsonObject.toMap());
+
+        } catch (org.everit.json.schema.ValidationException e) {
+            ctx.status(400).result("Invalid customer object. Exception: " + e.getMessage());
+        } catch (Exception e){
+            ctx.status(400).result("Error while trying to delete customer. Exception: " + e.getMessage());
         }
     }
 
