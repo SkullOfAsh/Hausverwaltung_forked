@@ -2,6 +2,8 @@ package swm.customer;
 import io.javalin.Javalin;
 import org.everit.json.schema.loader.SchemaLoader;
 import org.json.*;
+import swm.Reading.Reading;
+import swm.Reading.ReadingDao;
 import swm.customer.Customer;
 import swm.customer.CustomerDao;
 
@@ -9,6 +11,7 @@ import org.everit.json.schema.Schema;
 import java.io.InputStream;
 import java.sql.Connection;
 import java.sql.SQLException;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -30,12 +33,14 @@ import java.util.UUID;
 
 public class CustomerController {
     private final CustomerDao customerDao;
+    private final ReadingDao readingDao;
     private final Schema schemaCustomer;
     private final Schema schemaCustomerList;
     private final Schema schemaCustomerXReading;
 
     public CustomerController(Connection connection, Schema schemaCustomer, Schema schemaCustomerList, Schema schemaCustomerXReading) {
         this.customerDao = new CustomerDao(connection);
+        this.readingDao = new ReadingDao(connection);
         this.schemaCustomer = loadSchemaCustomer("schemas/customer.json");
         this.schemaCustomerList = loadSchemaCustomer("schemas/customers.json");
         this.schemaCustomerXReading = loadSchemaCustomer("schemas/customerXReading.json");
@@ -212,10 +217,26 @@ public class CustomerController {
                 return;
             }
 
+            List<Reading> allReadings = readingDao.readAllReadings(customerDao);
+            List<Reading> updatedReadings = new ArrayList<>();
+
+            for (Reading reading : allReadings){
+                if (reading.getCustomer() != null && id.equals(reading.getCustomer().getId())){
+                    reading.setCustomer(null);
+                    UUID readingId = reading.getId();
+                    readingDao.updateReading(readingId, reading);
+                    updatedReadings.add(reading);
+                }
+            }
+
             customerDao.deleteCustomer(id);
 
+            JSONObject customerObject = new JSONObject(customer);
+            JSONObject readingsObject = new JSONObject(updatedReadings);
+
             JSONObject jsonObject = new JSONObject();
-            jsonObject.put("customer", jsonObject);
+            jsonObject.put("customer", customerObject);
+            jsonObject.put("readings", readingsObject);
 
             schemaCustomer.validate(jsonObject);
 
