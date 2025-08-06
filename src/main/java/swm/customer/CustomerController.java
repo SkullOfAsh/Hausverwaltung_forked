@@ -1,34 +1,23 @@
 package swm.customer;
 import io.javalin.Javalin;
+import org.everit.json.schema.ValidationException;
 import org.everit.json.schema.loader.SchemaLoader;
 import org.json.*;
 import swm.Reading.Reading;
 import swm.Reading.ReadingDao;
-import swm.customer.Customer;
-import swm.customer.CustomerDao;
 
 import org.everit.json.schema.Schema;
 import java.io.InputStream;
 import java.sql.Connection;
-import java.sql.SQLException;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-import io.javalin.Javalin;
 import io.javalin.http.Context;
-import io.javalin.http.HttpResponseException;
 
-import org.everit.json.schema.loader.SchemaLoader;
 import org.json.JSONObject;
 import org.json.JSONTokener;
-
-import swm.customer.Customer;
-import swm.customer.CustomerDao;
-
-import java.io.InputStream;
-import java.sql.Connection;
-import java.util.UUID;
 
 
 public class CustomerController {
@@ -62,30 +51,31 @@ public class CustomerController {
         app.post("/customer", this::createCustomer);
         app.put("/customer", this::updateCustomer);
         app.get("/customer", this::readAllCustomers);
-        app.get("/customer", this::readCustomer);
-        app.delete("/customer", this::deleteCustomer);
+        app.get("/customers/{uuid}", this::readCustomer);
+        app.delete("/customers/{uuid}", this::deleteCustomer);
     }
 
     private void createCustomer(Context ctx){
         try {
+            //Liest den JSON-Request-Body und wandelt ihn in ein JSONObject um.
             JSONObject jsonObject = new JSONObject(ctx.body());
+            //Validiert das JSON-Objekt gegen ein JSON-Schema (schemaCustomer), um sicherzustellen, dass es korrekt aufgebaut ist. Wenn es nicht passt, wird eine ValidationException ausgelöst.
             schemaCustomer.validate(jsonObject);
 
-            JSONObject objectCustomer = jsonObject.getJSONObject("customer");
+            //Extrahiert das eigentliche Kundenobjekt aus dem JSON unter dem Schlüssel "customer"
+            JSONObject jsonCustomer = jsonObject.getJSONObject("customer");
 
             Customer customer = new Customer();
-            customer.setFirstName(objectCustomer.getString("firstname"));
-            customer.setLastName(objectCustomer.getString("lastName"));
-            customer.setGender(Customer.Gender.valueOf(objectCustomer.getString("gender")));
-
-            if(objectCustomer.has("birthDate") && !objectCustomer.isNull("birthDate")){
-                customer.setBirthDate(java.time.LocalDate.parse(objectCustomer.getString("birthDate")));
-            }
-
-            if (objectCustomer.has("id") && !objectCustomer.isNull("id")) {
-                customer.setId(UUID.fromString(objectCustomer.getString("id")));
-            } else {
+            if (jsonCustomer.has("id") && !jsonCustomer.isNull("id")){
+                customer.setId(UUID.fromString(jsonCustomer.getString("id")));
+            }else {
                 customer.setId(UUID.randomUUID());
+            }
+            customer.setFirstName(jsonCustomer.getString("firstName"));
+            customer.setLastName(jsonCustomer.getString("lastName"));
+            customer.setGender(Customer.Gender.valueOf(jsonCustomer.getString("gender")));
+            if (jsonCustomer.has("birthDate") && !jsonCustomer.isNull("birthDate")){
+                customer.setBirthDate(LocalDate.parse(jsonCustomer.getString("birthDate")));
             }
 
             customerDao.createCustomer(customer);
@@ -93,13 +83,20 @@ public class CustomerController {
             ctx.status(201).result("New customer was created.");
             ctx.json(customer);
 
-        } catch (org.everit.json.schema.ValidationException e) {
+
+
+        } catch (ValidationException e) {
             ctx.status(400).result("Invalid customer object. Exception: " + e.getMessage());
         } catch (Exception e){
             ctx.status(400).result("Error while trying to create customer. Exception: " + e.getMessage());
         }
     }
 
+    private void updateCustomer(Context ctx){
+
+    }
+
+    /*
     private void updateCustomer(Context ctx){
         try {
             JSONObject jsonObject = new JSONObject(ctx.body());
@@ -138,7 +135,7 @@ public class CustomerController {
         } catch (Exception e){
             ctx.status(400).result("Error while trying to create customer. Exception: " + e.getMessage());
         }
-    }
+    }*/
 
     private void readAllCustomers(Context ctx){
         try {
