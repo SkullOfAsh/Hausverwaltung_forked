@@ -40,3 +40,33 @@
           "type": "string"
         },
         "customer": {
+          " type ": " null "
+        },
+        " dateOfReading ": {
+          " type ": " string ",
+          " format ": " date "
+        },
+        " comment ": {
+          " type ": [" string ", " null "]
+        },
+        " meterId ": {
+          " type ": " string "
+        },
+        " substitute ": {
+          " type ": " boolean "
+        },
+        " metercount ": {
+          " type ": " number "
+        },
+        " kindOfMeter ": {
+          " type ": " string ",
+          " enum ": [" HEIZUNG ", " STROM ", " WASSER ",
+
+            " UNBEKANNT "]
+
+        }
+      }
+    }
+  }
+}
+
