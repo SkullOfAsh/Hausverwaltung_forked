@@ -1,6 +1,5 @@
 package swm.customer;
 import io.javalin.Javalin;
-import org.apache.commons.lang3.ObjectUtils;
 import org.everit.json.schema.ValidationException;
 import org.everit.json.schema.loader.SchemaLoader;
 import org.json.*;
@@ -12,7 +11,6 @@ import java.io.InputStream;
 import java.sql.Connection;
 import java.time.LocalDate;
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 
@@ -29,7 +27,7 @@ public class CustomerController {
     private final Schema schemaCustomerList;
     private final Schema schemaCustomerXReading;
 
-    public CustomerController(Connection connection, Schema schemaCustomer, Schema schemaCustomerList, Schema schemaCustomerXReading) {
+    public CustomerController(Connection connection) {
         this.customerDao = new CustomerDao(connection);
         this.readingDao = new ReadingDao(connection);
         this.schemaCustomer = loadSchemaCustomer("schemas/customer.json");
@@ -50,9 +48,9 @@ public class CustomerController {
     }
 
     public void registerRoutes(Javalin app){
-        app.post("/customer", this::createCustomer);
-        app.put("/customer", this::updateCustomer);
-        app.get("/customer", this::readAllCustomers);
+        app.post("/customers", this::createCustomer);
+        app.put("/customers", this::updateCustomer);
+        app.get("/customers", this::readAllCustomers);
         app.get("/customers/{uuid}", this::readCustomer);
         app.delete("/customers/{uuid}", this::deleteCustomer);
     }
@@ -82,8 +80,10 @@ public class CustomerController {
 
             customerDao.createCustomer(customer);
 
-            ctx.status(201).result("New customer was created.");
-            ctx.json(customer);
+            ctx.status(201).json(customer);
+
+            /*ctx.status(201).result("New customer was created.");
+            ctx.json(customer);*/
 
 
 
