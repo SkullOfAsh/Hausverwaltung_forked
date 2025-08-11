@@ -11,13 +11,16 @@ public class DatabaseConnection implements IDatabaseConnection {
     private Connection connection;
 
     @Override
-    public Connection getConnection() {
+    public Connection getConnection() throws SQLException {
+        if (connection == null || connection.isClosed()) {
+            String filename = "src/main/resources/db.properties";
+            openConnection(filename);
+        }
         return connection;
     }
 
     @Override
     public void openConnection(String filename) throws SQLException {
-        filename = "src/main/resources/db.properties";
         Properties prop = new Properties();
         try (FileInputStream fis = new FileInputStream(filename)) {
             prop.load(fis);
@@ -33,28 +36,34 @@ public class DatabaseConnection implements IDatabaseConnection {
     @Override
     public void createAllTables() {
         try (Statement st = connection.createStatement()) {
-
             String createCustomer = """
-                    CREATE TABLE IF NOT EXISTS customer (
-                    id UUID PRIMARY KEY,
-                    first_name  VARCHAR(100),
-                    last_name VARCHAR(100),
-                    gender VARCHAR(1), /*D, M, U, W,*/
-                    birth_date DATE);
+                    CREATE TABLE `customer` (
+                      `id` uuid NOT NULL,
+                      `first_name` varchar(100) DEFAULT NULL,
+                      `last_name` varchar(100) DEFAULT NULL,
+                      `gender` enum('M','D','U','W') DEFAULT NULL,
+                      `birth_date` date DEFAULT NULL,
+                      PRIMARY KEY (`id`)
+                    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
                     """;
 
             String createReading = """
-                    CREATE TABLE IF NOT EXISTS reading(
-                    id UUID PRIMARY KEY,
-                    customer_id UUID,
-                    date_of_reading DATE,
-                    kind_of_meter VARCHAR(20),
-                    meter_count DOUBLE PRECISION,
-                    meter_id VARCHAR(100),
-                    comment TEXT,
-                    substitute BOOLEAN,
-                    FOREIGN KEY (customer_id) REFERENCES customer(id)
-                    );
+                    CREATE TABLE `reading` (
+                      `id` uuid NOT NULL,
+                      `real_id` int(11) NOT NULL AUTO_INCREMENT,
+                      `customer_id` uuid DEFAULT NULL,
+                      `date_of_reading` date DEFAULT NULL,
+                      `date_of_entry` datetime DEFAULT NULL,
+                      `kind_of_meter` enum('HEIZUNG','STROM','UNBEKANNT','WASSER') DEFAULT NULL,
+                      `meter_count` double DEFAULT NULL,
+                      `meter_id` varchar(100) DEFAULT NULL,
+                      `comment` text DEFAULT NULL,
+                      `substitute` tinyint(1) DEFAULT NULL,
+                      PRIMARY KEY (`id`),
+                      UNIQUE KEY `real_id` (`real_id`),
+                      KEY `customer_id` (`customer_id`),
+                      CONSTRAINT `reading_ibfk_1` FOREIGN KEY (`customer_id`) REFERENCES `customer` (`id`) ON DELETE SET NULL ON UPDATE CASCADE
+                    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
                     """;
 
             st.executeUpdate(createCustomer);
@@ -68,20 +77,20 @@ public class DatabaseConnection implements IDatabaseConnection {
 
     @Override
     public void removeAllTables() {
-        try(Statement st = connection.createStatement()) {
+        try (Statement st = connection.createStatement()) {
             String removeCustomer = "DROP TABLE IF EXISTS customer";
             String removeReading = "DROP TABLE IF EXISTS reading";
             st.executeUpdate(removeReading);
             st.executeUpdate(removeCustomer);
             System.out.println("Tables were successfully deleted.");
-        }catch (final Exception e){
+        } catch (final Exception e) {
             System.out.println("Error: " + e.getMessage());
         }
     }
 
     @Override
     public void truncateAllTables() {
-        try(Statement st = connection.createStatement()) {
+        try (Statement st = connection.createStatement()) {
             st.execute("SET FOREIGN_KEY_CHECKS = 0");
 
             String truncateCustomer = "TRUNCATE TABLE customer";
@@ -90,7 +99,7 @@ public class DatabaseConnection implements IDatabaseConnection {
             st.executeUpdate(truncateCustomer);
 
             st.execute("SET FOREIGN_KEY_CHECKS = 1");
-        }catch (final Exception e){
+        } catch (final Exception e) {
             System.out.println("Error: " + e.getMessage());
         }
     }

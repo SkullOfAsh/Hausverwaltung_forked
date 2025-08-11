@@ -1,0 +1,15 @@
+meta {
+  name: delReadingsId
+  type: http
+  seq: 5
+}
+
+delete {
+  url: {{protocol}}{{baseUri}}{{port}}/readings/{uuid}
+  body: none
+  auth: inherit
+}
+
+settings {
+  encodeUrl: true
+}

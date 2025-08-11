@@ -3,6 +3,8 @@ package swm.Reading;
 import swm.customer.Customer;
 import swm.customer.CustomerDao;
 
+import swm.database.DatabaseConnection;
+
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -14,32 +16,37 @@ import java.util.UUID;
 
 public class ReadingDao {
 
-    private Connection connection;
+    private final Connection connection;
 
-    public ReadingDao(Connection connection) {
+    public ReadingDao(Connection connection) throws SQLException {
         this.connection = connection;
     }
 
-    public void createReading(Reading reading) throws SQLException {
+    public Reading createReading(Reading reading, CustomerDao customerDao) throws SQLException {
         if (reading.getCustomer() == null || reading.getCustomer().getId() == null) { //TODO: Why double check for IllegalArgument twice??
             throw new IllegalArgumentException("A reading must contain a valid customer.");
         }
 
+        String uuid = UUID.randomUUID().toString();
         //TODO: If the Reading contains a Customer that isn't in de the DB it should be added. Only after that the Reading should be applied.
         String sql = """
-                    INSERT INTO reading (id, customer_id, date_of_reading, kind_of_meter, meter_count, meter_id, comment, substitute)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                    INSERT INTO reading (id, customer_id, date_of_reading, date_of_entry, kind_of_meter, meter_count, meter_id, comment, substitute)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """;
         try (PreparedStatement pst = connection.prepareStatement(sql)) {
-            pst.setObject(1, reading.getId());
+            pst.setObject(1, uuid);
             pst.setObject(2, reading.getCustomer().getId());
             pst.setObject(3, reading.getDateOfReading());
-            pst.setString(4, reading.getKindOfMeter().toString());
-            pst.setDouble(5, reading.getMeterCount());
-            pst.setString(6, reading.getMeterId());
-            pst.setString(7, reading.getComment());
-            pst.setBoolean(8, reading.getSubstitute());
-            pst.executeUpdate();
+            pst.setTimestamp(4, java.sql.Timestamp.valueOf(java.time.LocalDateTime.now()));
+            pst.setString(5, reading.getKindOfMeter().toString());
+            pst.setDouble(6, reading.getMeterCount());
+            pst.setString(7, reading.getMeterId());
+            pst.setString(8, reading.getComment());
+            pst.setBoolean(9, reading.getSubstitute());
+            int result = pst.executeUpdate();
+            System.out.println(reading);
+            System.out.println("Reading created with ID: " + result);
+            return this.readReading(UUID.fromString(uuid), customerDao);
         } catch (Exception e) {
             throw new SQLException(e);
         }
@@ -121,7 +128,7 @@ public class ReadingDao {
         return readings;
     }
 
-    public void updateReading(UUID id, Reading reading) throws SQLException {
+    public Reading updateReading(UUID uuid, Reading reading, CustomerDao customerDao) throws SQLException {
         if (reading.getCustomer() == null || reading.getCustomer().getId() == null) {
             throw new IllegalArgumentException("A reading must contain a valid customer.");
         }
@@ -138,8 +145,9 @@ public class ReadingDao {
             pst.setString(5, reading.getMeterId());
             pst.setString(6, reading.getComment());
             pst.setBoolean(7, reading.getSubstitute());
-            pst.setObject(8, id);
+            pst.setObject(8, uuid);
             pst.executeUpdate();
+            return this.readReading(uuid, customerDao);
         } catch (Exception e) {
             throw new SQLException(e);
         }

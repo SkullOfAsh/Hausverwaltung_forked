@@ -1,0 +1,15 @@
+meta {
+  name: customersId
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{protocol}}{{baseUri}}{{port}}/customers/{uuid}
+  body: none
+  auth: inherit
+}
+
+settings {
+  encodeUrl: true
+}

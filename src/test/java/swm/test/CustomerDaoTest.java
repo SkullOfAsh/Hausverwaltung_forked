@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Nested;
 import swm.customer.CustomerDao;
 import swm.Reading.ReadingDao;
 import swm.customer.Customer;
+import swm.database.DatabaseConnection;
 
 import java.sql.Connection;
 import java.sql.SQLException;
@@ -15,7 +16,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 public class CustomerDaoTest {
-    private Connection connection;
+    private DatabaseConnection connection;
     private CustomerDao customerDao;
     private ReadingDao readingDao;
 

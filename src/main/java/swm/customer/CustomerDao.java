@@ -1,5 +1,7 @@
 package swm.customer;
 
+import swm.database.DatabaseConnection;
+
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -12,7 +14,7 @@ import java.util.UUID;
 
 public class CustomerDao {
 
-    private Connection connection;
+    private final Connection connection;
 
     public CustomerDao(Connection connection) {
         this.connection = connection;

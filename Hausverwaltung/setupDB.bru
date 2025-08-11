@@ -1,0 +1,15 @@
+meta {
+  name: setupDB
+  type: http
+  seq: 4
+}
+
+delete {
+  url: {{protocol}}{{baseUri}}{{port}}/setupDB
+  body: none
+  auth: inherit
+}
+
+settings {
+  encodeUrl: true
+}

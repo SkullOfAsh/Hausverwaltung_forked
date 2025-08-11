@@ -2,22 +2,41 @@ package swm.server;
 
 import io.javalin.Javalin;
 import swm.Reading.ReadingController;
+import swm.customer.CustomerController;
+import swm.database.DatabaseConnection;
+import swm.database.IDatabaseConnection;
+import java.sql.SQLException;
 
 public class Server {
 
-    public static void startServer(String url) {
+    public static void main(String[] args) throws SQLException {
+        startServer("http://localhost:8080/");
+    }
+
+    public static void startServer(String url) throws SQLException {
+        IDatabaseConnection dbConnection = new DatabaseConnection();
+        dbConnection.openConnection("src/main/resources/db.properties");
+
+        CustomerController customerController = new CustomerController(dbConnection);
+        ReadingController readingController = new ReadingController(dbConnection);
+
         // Logic to start the server
         Javalin app = Javalin.create().start(8080);
         System.out.println("Start server");
         System.out.println(url);
-        app.get("/helloworld", ctx -> {
-            ReadingController readingController = new ReadingController();
-            String data = readingController.getReading();
-            ctx.json(data);
-            System.out.println("Hello World request received");
-            ctx.status(201);
-        });
+
+        customerController.registerRoutes(app);
+        readingController.registerRoutes(app);
+
         System.out.println("Ready for Requests....");
+
+        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+            try {
+                dbConnection.closeConnection();
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        }));
     }
 
     public static void stopServer() {

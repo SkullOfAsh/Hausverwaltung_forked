@@ -34,6 +34,6 @@ public interface IDatabaseConnection {
 	 * Gibt das SQL-Connection Objekt der Datenbankverbindung zurueck
 	 * @return
 	 */
-	Connection getConnection();
+	Connection getConnection() throws SQLException;
 
 }

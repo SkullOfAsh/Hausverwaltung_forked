@@ -1,0 +1,33 @@
+meta {
+  name: postReading
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{protocol}}{{baseUri}}{{port}}/readings
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+      "customer": {
+        "id": "3fa92576-736f-11f0-8f80-b2953079f007",
+        "firstName": "Max",
+        "lastName": "Mustermann",
+        "birthDate": "1985-08-07",
+        "gender": "M"
+      },
+      "dateOfReading": "2025-08-07",
+      "comment": null,
+      "meterId": "MTR-001234",
+      "substitute": false,
+      "meterCount": 123.45,
+      "kindOfMeter": "STROM"
+  }
+}
+
+settings {
+  encodeUrl: true
+}

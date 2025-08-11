@@ -1,0 +1,15 @@
+meta {
+  name: readingsId
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{protocol}}{{baseUri}}{{port}}/readings/{uuid}
+  body: none
+  auth: inherit
+}
+
+settings {
+  encodeUrl: true
+}

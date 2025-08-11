@@ -1,4 +1,5 @@
 package swm.customer;
+
 import io.javalin.Javalin;
 import org.everit.json.schema.ValidationException;
 import org.everit.json.schema.loader.SchemaLoader;
@@ -7,8 +8,10 @@ import swm.Reading.Reading;
 import swm.Reading.ReadingDao;
 
 import org.everit.json.schema.Schema;
+
 import java.io.InputStream;
 import java.sql.Connection;
+import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.*;
 
@@ -16,6 +19,7 @@ import io.javalin.http.Context;
 
 import org.json.JSONObject;
 import org.json.JSONTokener;
+import swm.database.IDatabaseConnection;
 
 
 public class CustomerController {
@@ -25,7 +29,8 @@ public class CustomerController {
     private final Schema schemaCustomerList;
     private final Schema schemaCustomerXReading;
 
-    public CustomerController(Connection connection) {
+    public CustomerController(IDatabaseConnection dbConnection) throws SQLException {
+        Connection connection = dbConnection.getConnection();
         this.customerDao = new CustomerDao(connection);
         this.readingDao = new ReadingDao(connection);
         this.schemaCustomer = loadSchemaCustomer("schemas/customer.json");
@@ -33,19 +38,19 @@ public class CustomerController {
         this.schemaCustomerXReading = loadSchemaCustomer("schemas/customerXReading.json");
     }
 
-    private Schema loadSchemaCustomer(String schemaPath){
-        try(InputStream inputStream = getClass().getClassLoader().getResourceAsStream(schemaPath)) {
-            if (inputStream == null){
+    private Schema loadSchemaCustomer(String schemaPath) {
+        try (InputStream inputStream = getClass().getClassLoader().getResourceAsStream(schemaPath)) {
+            if (inputStream == null) {
                 throw new RuntimeException("Could not find schema data.");
             }
             JSONObject jsonObject = new JSONObject(new JSONTokener(inputStream));
             return SchemaLoader.load(jsonObject);
-        }catch (Exception e) {
+        } catch (Exception e) {
             throw new RuntimeException("Error loading JSON Schema: " + e.getMessage());
         }
     }
 
-    public void registerRoutes(Javalin app){
+    public void registerRoutes(Javalin app) {
         app.post("/customers", this::createCustomer);
         app.put("/customers", this::updateCustomer);
         app.get("/customers", this::readAllCustomers);
@@ -53,7 +58,7 @@ public class CustomerController {
         app.delete("/customers/{uuid}", this::deleteCustomer);
     }
 
-    private void createCustomer(Context ctx){
+    private void createCustomer(Context ctx) {
         try {
             //Liest den JSON-Request-Body und wandelt ihn in ein JSONObject um.
             JSONObject jsonObject = new JSONObject(ctx.body());
@@ -64,15 +69,15 @@ public class CustomerController {
             JSONObject jsonCustomer = jsonObject.getJSONObject("customer");
 
             Customer customer = new Customer();
-            if (jsonCustomer.has("id") && !jsonCustomer.isNull("id")){
+            if (jsonCustomer.has("id") && !jsonCustomer.isNull("id")) {
                 customer.setId(UUID.fromString(jsonCustomer.getString("id")));
-            }else {
+            } else {
                 customer.setId(UUID.randomUUID());
             }
             customer.setFirstName(jsonCustomer.getString("firstName"));
             customer.setLastName(jsonCustomer.getString("lastName"));
             customer.setGender(Customer.Gender.valueOf(jsonCustomer.getString("gender")));
-            if (jsonCustomer.has("birthDate") && !jsonCustomer.isNull("birthDate")){
+            if (jsonCustomer.has("birthDate") && !jsonCustomer.isNull("birthDate")) {
                 customer.setBirthDate(LocalDate.parse(jsonCustomer.getString("birthDate")));
             }
 
@@ -84,22 +89,21 @@ public class CustomerController {
             ctx.json(customer);*/
 
 
-
         } catch (ValidationException e) {
             ctx.status(400).result("Invalid customer object. Exception: " + e.getMessage());
-        } catch (Exception e){
+        } catch (Exception e) {
             ctx.status(400).result("Error while trying to create customer. Exception: " + e.getMessage());
         }
     }
 
-    private void updateCustomer(Context ctx){
+    private void updateCustomer(Context ctx) {
         try {
             JSONObject jsonObject = new JSONObject(ctx.body());
             schemaCustomer.validate(jsonObject);
 
             JSONObject customerJson = jsonObject.getJSONObject("customer");
 
-            if (!customerJson.has("id") || customerJson.isNull("id") || customerJson.getString("id").isBlank()){
+            if (!customerJson.has("id") || customerJson.isNull("id") || customerJson.getString("id").isBlank()) {
                 ctx.status(400).result("Id is missing");
                 return;
             }
@@ -107,7 +111,7 @@ public class CustomerController {
             UUID id = UUID.fromString(customerJson.getString("id"));
 
             Customer customerExist = customerDao.readCustomer(id);
-            if (customerExist == null ){
+            if (customerExist == null) {
                 ctx.status(404).result("Customer not found");
                 return;
             }
@@ -117,34 +121,34 @@ public class CustomerController {
             updatedCustomer.setFirstName(customerJson.getString("firstName"));
             updatedCustomer.setLastName(customerJson.getString("lastName"));
             updatedCustomer.setGender(Customer.Gender.valueOf(customerJson.getString("gender")));
-            if (customerJson.has("birthDate") && !customerJson.isNull("birthDate")){
+            if (customerJson.has("birthDate") && !customerJson.isNull("birthDate")) {
                 updatedCustomer.setBirthDate(LocalDate.parse(customerJson.getString("birthDate")));
             }
 
             customerDao.updateCustomer(updatedCustomer);
             ctx.status(200).result("Customer was updated");
 
-        }catch (ValidationException e){
+        } catch (ValidationException e) {
             ctx.status(400).result("Invalid customer object. Exception: " + e.getMessage());
-        } catch (Exception e){
+        } catch (Exception e) {
             ctx.status(400).result("Error while trying to create customer. Exception: " + e.getMessage());
         }
     }
 
-    private void readAllCustomers(Context ctx){
+    private void readAllCustomers(Context ctx) {
         try {
             List<Customer> customerList = customerDao.readAllCustomers();
             JSONArray jsonArray = new JSONArray();
 
-            for (Customer customer : customerList){
+            for (Customer customer : customerList) {
                 JSONObject customerJson = new JSONObject();
                 customerJson.put("id", customer.getId().toString());
                 customerJson.put("firstName", customer.getFirstName());
                 customerJson.put("lastName", customer.getLastName());
                 customerJson.put("gender", customer.getGender().name());
-                if (customer.getBirthDate() != null){
+                if (customer.getBirthDate() != null) {
                     customerJson.put("birthDate", customer.getBirthDate().toString());
-                }else {
+                } else {
                     customerJson.put("birthDate", JSONObject.NULL);
                 }
 
@@ -165,11 +169,11 @@ public class CustomerController {
         }
     }
 
-    private void readCustomer(Context ctx){
+    private void readCustomer(Context ctx) {
         try {
             UUID id = UUID.fromString(ctx.pathParam("uuid"));
             Customer customerExist = customerDao.readCustomer(id);
-            if (customerExist == null ){
+            if (customerExist == null) {
                 ctx.status(404).result("Customer not found");
                 return;
             }
@@ -179,9 +183,9 @@ public class CustomerController {
             customerJson.put("firstName", customerExist.getFirstName());
             customerJson.put("lastName", customerExist.getLastName());
             customerJson.put("gender", customerExist.getGender().name());
-            if (customerExist.getBirthDate() != null){
+            if (customerExist.getBirthDate() != null) {
                 customerJson.put("birthDate", customerExist.getBirthDate().toString());
-            }else {
+            } else {
                 customerJson.put("birthDate", JSONObject.NULL);
             }
 
