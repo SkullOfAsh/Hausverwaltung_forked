@@ -10,9 +10,7 @@ import org.everit.json.schema.Schema;
 import java.io.InputStream;
 import java.sql.Connection;
 import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.UUID;
+import java.util.*;
 
 import io.javalin.http.Context;
 
@@ -197,43 +195,69 @@ public class CustomerController {
         }
     }
 
-    private void deleteCustomer(Context ctx){
+    //TODO: Not working!
+    private void deleteCustomer(Context ctx) {
         try {
             UUID id = UUID.fromString(ctx.pathParam("uuid"));
+
             Customer customerExist = customerDao.readCustomer(id);
-            if (customerExist == null ){
+            if (customerExist == null) {
                 ctx.status(404).result("Customer not found");
                 return;
             }
 
             List<Reading> allReadings = readingDao.readAllReadings(customerDao);
-            List<Reading> currentIdReadings = new ArrayList<>();
-
-            for (Reading reading : allReadings){
+            List<Reading> readingsForCustomer = new ArrayList<>();
+            for (Reading reading : allReadings) {
                 if (reading.getCustomer() != null && id.equals(reading.getCustomer().getId())) {
-                    reading.setCustomer(null);
-                    UUID readingId = reading.getId();
-                    readingDao.updateReading(readingId, reading);
-                    currentIdReadings.add(reading);
+                    readingsForCustomer.add(reading);
                 }
+            }
+
+            if (readingsForCustomer.isEmpty()) {
+                readingsForCustomer = new ArrayList<>();
             }
 
             customerDao.deleteCustomer(id);
 
-            JSONObject jsonCustomer = new JSONObject(customerExist);
-            JSONArray jsonReading = new JSONArray(currentIdReadings);
+            JSONObject customerJson = new JSONObject();
+            customerJson.put("uuid", customerExist.getId().toString());
+            customerJson.put("firstName", customerExist.getFirstName());
+            customerJson.put("lastName", customerExist.getLastName());
+            customerJson.put("gender", customerExist.getGender().name());
+            if (customerExist.getBirthDate() != null) {
+                customerJson.put("birthDate", customerExist.getBirthDate().toString());
+            } else {
+                customerJson.put("birthDate", JSONObject.NULL);
+            }
 
-            JSONObject jsonObject = new JSONObject();
-            jsonObject.put("customer", jsonCustomer);
-            jsonObject.put("readings", jsonReading);
+            JSONArray readingsArray = new JSONArray();
+            for (Reading reading : readingsForCustomer) {
+                JSONObject r = new JSONObject();
+                r.put("uuid", reading.getId().toString());
+                r.put("customer", JSONObject.NULL);
+                r.put("dateOfReading", reading.getDateOfReading().toString());
+                r.put("comment", reading.getComment() != null ? reading.getComment() : JSONObject.NULL);
+                r.put("meterId", reading.getMeterId());
+                r.put("substitute", reading.getSubstitute());
+                r.put("metercount", reading.getMeterCount());
+                r.put("kindOfMeter", reading.getKindOfMeter().name());
+                readingsArray.put(r);
+            }
 
-            schemaCustomerXReading.validate(jsonObject);
+            JSONObject responseJson = new JSONObject();
+            responseJson.put("customer", customerJson);
+            responseJson.put("readings", readingsArray);
 
-            ctx.status(200).json(jsonObject.toMap());
+            schemaCustomerXReading.validate(responseJson);
+
+            ctx.status(200).json(responseJson.toMap());
 
         } catch (Exception e) {
             throw new RuntimeException(e);
         }
     }
+
+
 }
 

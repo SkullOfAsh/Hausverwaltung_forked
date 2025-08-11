@@ -21,11 +21,15 @@ public class CustomerDao {
     public void createCustomer(Customer customer) throws SQLException {
         String sql = "INSERT INTO customer (id, first_name, last_name, gender, birth_date) VALUES (?, ?, ?, ?, ?)";
         try (PreparedStatement pst = connection.prepareStatement(sql)) {
-            pst.setObject(1, customer.getId());
+            pst.setString(1, customer.getId().toString());
             pst.setString(2, customer.getFirstName());
             pst.setString(3, customer.getLastName());
             pst.setString(4, customer.getGender().name());
-            pst.setDate(5, Date.valueOf(customer.getBirthDate()));
+            if (customer.getBirthDate() != null) {
+                pst.setDate(5, Date.valueOf(customer.getBirthDate()));
+            } else {
+                pst.setNull(5, java.sql.Types.DATE);
+            }
             pst.executeUpdate();
         } catch (Exception e) {
             throw new SQLException(e);
@@ -35,7 +39,7 @@ public class CustomerDao {
     public Customer readCustomer(UUID id) throws SQLException {
         String sql = "SELECT * FROM customer WHERE id = ?";
         try (PreparedStatement pst = connection.prepareStatement(sql)) {
-            pst.setObject(1, id);
+            pst.setString(1, id.toString());
             ResultSet rs = pst.executeQuery();
             if (rs.next()) {
                 Customer customer = new Customer();
@@ -43,7 +47,12 @@ public class CustomerDao {
                 customer.setFirstName(rs.getString("first_name"));
                 customer.setLastName(rs.getString("last_name"));
                 customer.setGender(Customer.Gender.valueOf(rs.getString("gender")));
-                customer.setBirthDate(rs.getDate("birth_date").toLocalDate());
+                Date birthDate = rs.getDate("birth_date");
+                if (birthDate != null) {
+                    customer.setBirthDate(birthDate.toLocalDate());
+                } else {
+                    customer.setBirthDate(null);
+                }
                 return customer;
             }
         } catch (Exception e) {
@@ -63,7 +72,13 @@ public class CustomerDao {
                 customer.setFirstName(rs.getString("first_name"));
                 customer.setLastName(rs.getString("last_name"));
                 customer.setGender(Customer.Gender.valueOf(rs.getString("gender")));
-                customer.setBirthDate(rs.getDate("birth_date").toLocalDate());
+                Date birthDate = rs.getDate("birth_date");
+                if (birthDate != null) {
+                    customer.setBirthDate(birthDate.toLocalDate());
+                } else {
+                    customer.setBirthDate(null);
+                }
+
                 customers.add(customer);
             }
         } catch (Exception e) {
@@ -78,8 +93,13 @@ public class CustomerDao {
             pst.setString(1, customer.getFirstName());
             pst.setString(2, customer.getLastName());
             pst.setString(3, customer.getGender().name());
-            pst.setDate(4, Date.valueOf(customer.getBirthDate()));
-            pst.setObject(5, customer.getId());
+            if (customer.getBirthDate() != null) {
+                pst.setDate(4, Date.valueOf(customer.getBirthDate()));
+            } else {
+                pst.setNull(4, java.sql.Types.DATE);
+            }
+
+            pst.setString(5, customer.getId().toString());
             pst.executeUpdate();
         } catch (Exception e) {
             throw new SQLException(e);
@@ -90,7 +110,7 @@ public class CustomerDao {
         String sql = "UPDATE reading SET customer_id = NULL where customer_id = ?";
 
         try (PreparedStatement pst = connection.prepareStatement(sql)) {
-            pst.setObject(1, customerId);
+            pst.setString(1, customerId.toString());
             pst.executeUpdate();
         } catch (Exception e) {
             throw new RuntimeException(e);
@@ -98,7 +118,7 @@ public class CustomerDao {
 
         String sqlDelete = "DELETE FROM customer WHERE id = ?";
         try (PreparedStatement pst = connection.prepareStatement(sqlDelete)) {
-            pst.setObject(1, customerId);
+            pst.setString(1, customerId.toString());
             pst.executeUpdate();
         } catch (Exception e) {
             throw new SQLException(e);
