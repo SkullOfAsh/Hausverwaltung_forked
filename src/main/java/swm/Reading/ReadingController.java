@@ -36,7 +36,7 @@ public class ReadingController {
     }
 
     //Helper Method for JSON-Schema Validation
-    private void validateSchema(Object obj, String schemaName, Context ctx) {
+    private void validateJsonSchema(Object obj, String schemaName, Context ctx) {
         SchemaValidator validator = new SchemaValidator();
         validator.validateSchema(new JSONObject(obj), schemaName, ctx);
     }
@@ -55,14 +55,14 @@ public class ReadingController {
         UUID uuid = parseUuid(ctx);
         Reading reading = readingDao.readReading(uuid, customerDao);
         if (handleReadingNotFound(ctx, reading)) return;
-        validateSchema(reading, "reading.json", ctx);
+        validateJsonSchema(reading, "reading.json", ctx);
         ctx.json(reading);
         ctx.status(200);
     }
 
     private void postReading(Context ctx) {
         Reading reading = ctx.bodyAsClass(Reading.class);
-        validateSchema(reading, "reading.json", ctx);
+        validateJsonSchema(reading, "reading.json", ctx);
 
         try {
             Reading readingResult = readingDao.createReading(reading, customerDao);
@@ -80,7 +80,7 @@ public class ReadingController {
         if (handleReadingNotFound(ctx, existingReading)) return;
 
         Reading reading = ctx.bodyAsClass(Reading.class);
-        validateSchema(reading, "reading.json", ctx);
+        validateJsonSchema(reading, "reading.json", ctx);
 
         Reading readingResult = null;
         try {
@@ -101,6 +101,7 @@ public class ReadingController {
         UUID uuid = parseUuid(ctx);
         Reading reading = readingDao.readReading(uuid, customerDao);
         if (handleReadingNotFound(ctx, reading)) return;
+        validateJsonSchema(reading, "reading.json", ctx);
 
         try {
             readingDao.deleteReading(uuid);
