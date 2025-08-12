@@ -4,8 +4,8 @@ meta {
   seq: 8
 }
 
-post {
-  url: {{protocol}}{{baseUri}}{{port}}/readings
+put {
+  url: {{protocol}}{{baseUri}}{{port}}/readings/82414ad1-5b41-472e-b611-07823573785f
   body: json
   auth: inherit
 }
@@ -19,7 +19,7 @@ body:json {
       "comment": null,
       "meterId": "MTR-001234",
       "substitute": false,
-      "meterCount": 123.45,
+      "meterCount": 124,
       "kindOfMeter": "STROM"
   }
 }
