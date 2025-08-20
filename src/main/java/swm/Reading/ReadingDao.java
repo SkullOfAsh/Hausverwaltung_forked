@@ -23,19 +23,37 @@ public class ReadingDao {
     }
 
     public Reading createReading(Reading reading, CustomerDao customerDao) throws SQLException {
-        if (reading.getCustomer() == null || reading.getCustomer().getId() == null) { //TODO: Why double check for IllegalArgument twice??
-            throw new IllegalArgumentException("A reading must contain a valid customer.");
+        Boolean newCustomer = false;
+        UUID customerUuid = UUID.randomUUID();
+        if (reading.getCustomer() == null || reading.getCustomer().getId() == null) {
+            Customer customer = new Customer();
+            customer.setId(customerUuid);
+            customer.setFirstName(reading.getCustomer().getFirstName());
+            customer.setLastName(reading.getCustomer().getLastName());
+            customer.setGender(reading.getCustomer().getGender());
+
+            CustomerDao customerDaoNew = new CustomerDao(connection);
+            try {
+                customerDaoNew.createCustomer(customer);
+                newCustomer = true;
+            } catch (Exception e) {
+                throw new SQLException("Failed to create customer: " + e.getMessage(), e);
+            }
         }
 
         String uuid = UUID.randomUUID().toString();
-        //TODO: If the Reading contains a Customer that isn't in de the DB it should be added. Only after that the Reading should be applied.
         String sql = """
                     INSERT INTO reading (id, customer_id, date_of_reading, date_of_entry, kind_of_meter, meter_count, meter_id, comment, substitute)
                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """;
         try (PreparedStatement pst = connection.prepareStatement(sql)) {
             pst.setObject(1, uuid);
-            pst.setObject(2, reading.getCustomer().getId());
+            if (reading.getCustomer().getId() == null && newCustomer) {
+                // If the customer was newly created, we need to set the ID
+                pst.setObject(2, customerUuid);
+            } else {
+                pst.setObject(2, reading.getCustomer().getId());
+            }
             pst.setObject(3, reading.getDateOfReading());
             pst.setTimestamp(4, java.sql.Timestamp.valueOf(java.time.LocalDateTime.now()));
             pst.setString(5, reading.getKindOfMeter().toString());
@@ -43,9 +61,6 @@ public class ReadingDao {
             pst.setString(7, reading.getMeterId());
             pst.setString(8, reading.getComment());
             pst.setBoolean(9, reading.getSubstitute());
-            int result = pst.executeUpdate();
-            System.out.println(reading);
-            System.out.println("Reading created with ID: " + result);
             return this.readReading(UUID.fromString(uuid), customerDao);
         } catch (Exception e) {
             throw new SQLException(e);
