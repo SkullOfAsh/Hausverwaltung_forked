@@ -15,10 +15,11 @@ import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Properties;
 import java.util.UUID;
 
-@TestInstance(TestInstance.Lifecycle.PER_CLASS) // TODO: ??
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
 public class ReadingDaoTest extends DatabaseTestBase {
     private Connection connection;
     private ReadingDao readingDao;
@@ -49,13 +50,13 @@ public class ReadingDaoTest extends DatabaseTestBase {
     @Nested
     @DisplayName("Tests for createReading")
     class CreateReadingTests {
+
         @Test
         @DisplayName("createReading – Successful")
         void createReadingTest_success() throws SQLException {
             Customer customer = new Customer();
-            customer.setId(UUID.fromString("cae12b4c-3d7e-4d84-a8bf-139ee7a44804"));
+            customer.setId(UUID.randomUUID());
             Reading reading = new Reading();
-            reading.setId(UUID.fromString("123e4567-e89b-12d3-a456-426614174000"));
             reading.setCustomer(customer);
             reading.setDateOfReading(LocalDate.now());
             reading.setComment("Test comment");
@@ -64,8 +65,28 @@ public class ReadingDaoTest extends DatabaseTestBase {
             reading.setMeterId("meter123");
             reading.setKindOfMeter(Reading.KindOfMeter.STROM);
 
-            readingDao.createReading(reading, customerDao);
+            Reading created = readingDao.createReading(reading, customerDao);
+            Assertions.assertNotNull(created);
+            Assertions.assertEquals("Test comment", created.getComment());
         }
+
+//        @Test
+//        @DisplayName("createReading – Successful")
+//        void createReadingTest_success() throws SQLException {
+//            Customer customer = new Customer();
+//            customer.setId(UUID.fromString("cae12b4c-3d7e-4d84-a8bf-139ee7a44804"));
+//            Reading reading = new Reading();
+//            reading.setId(UUID.fromString("123e4567-e89b-12d3-a456-426614174000"));
+//            reading.setCustomer(customer);
+//            reading.setDateOfReading(LocalDate.now());
+//            reading.setComment("Test comment");
+//            reading.setSubstitute(true);
+//            reading.setMeterCount(123.45);
+//            reading.setMeterId("meter123");
+//            reading.setKindOfMeter(Reading.KindOfMeter.STROM);
+//
+//            readingDao.createReading(reading, customerDao);
+//        }
 
 //        @Test
 //        @DisplayName("createReading – SQL-Exception")
@@ -95,20 +116,42 @@ public class ReadingDaoTest extends DatabaseTestBase {
     class ReadReadingTests {
         @Test
         @DisplayName("readReading – Reading exists")
-        void readReadingTest_found() {
+        void readReadingTest_found() throws SQLException {
+            Customer customer = new Customer();
+            customer.setId(UUID.randomUUID());
+            Reading reading = new Reading();
+            reading.setCustomer(customer);
+            reading.setDateOfReading(LocalDate.now());
+            reading.setComment("Read found");
+            reading.setSubstitute(false);
+            reading.setMeterCount(1.0);
+            reading.setMeterId("meterX");
+            reading.setKindOfMeter(Reading.KindOfMeter.STROM);
 
+            Reading created = readingDao.createReading(reading, customerDao);
+            Reading found = readingDao.readReading(created.getId(), customerDao);
+            Assertions.assertNotNull(found);
+            Assertions.assertEquals("Read found", found.getComment());
         }
 
         @Test
         @DisplayName("readReading – Reading not existing")
-        void readReadingTest_notFound() {
-
+        void readReadingTest_notFound() throws SQLException {
+            Reading found = readingDao.readReading(UUID.randomUUID(), customerDao);
+            Assertions.assertNull(found);
         }
 
+        //TODO: Testing for an SQL-Exception is not straightforward to do in every test case.
+        // A common approach is to mock the database connection or use a test database that can throw an exception.
+        // For this example, we will simulate a SQL exception by passing a null connection
+        // to the ReadingDao, which should throw a SQLException when trying to read a reading.
         @Test
         @DisplayName("readReading – SQL-Exception")
         void readReadingTest_sqlException() {
-
+            Assertions.assertThrows(SQLException.class, () -> {
+                ReadingDao faultyDao = new ReadingDao(null);
+                faultyDao.readReading(UUID.randomUUID(), customerDao);
+            });
         }
     }
 
@@ -117,14 +160,28 @@ public class ReadingDaoTest extends DatabaseTestBase {
     class ReadAllReadingsTests {
         @Test
         @DisplayName("readAllReadings –  Reading exists")
-        void readAllReadingsTest_found() {
+        void readAllReadingsTest_found() throws SQLException {
+            Customer customer = new Customer();
+            customer.setId(UUID.randomUUID());
+            Reading reading = new Reading();
+            reading.setCustomer(customer);
+            reading.setDateOfReading(LocalDate.now());
+            reading.setComment("All found");
+            reading.setSubstitute(false);
+            reading.setMeterCount(2.0);
+            reading.setMeterId("meterY");
+            reading.setKindOfMeter(Reading.KindOfMeter.STROM);
 
+            readingDao.createReading(reading, customerDao);
+            List<Reading> readings = readingDao.readAllReadings(customerDao);
+            Assertions.assertFalse(readings.isEmpty());
         }
 
         @Test
         @DisplayName("readAllReadings – Readings not existing")
-        void readAllReadingsTest_emptyList() {
-
+        void readAllReadingsTest_emptyList() throws SQLException {
+            List<Reading> readings = readingDao.readAllReadings(customerDao); //TODO: This should return an empty list if no readings exist. This can only work if the database is empty.
+            Assertions.assertNotNull(readings);
         }
 
         @Test
