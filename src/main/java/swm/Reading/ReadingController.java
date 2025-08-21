@@ -6,7 +6,11 @@ import org.json.JSONObject;
 import swm.customer.CustomerDao;
 
 import java.sql.Connection;
+import java.sql.Date;
 import java.sql.SQLException;
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
+import java.util.List;
 import java.util.UUID;
 
 import swm.common.SchemaValidator;
@@ -25,6 +29,8 @@ public class ReadingController {
 
     public void registerRoutes(Javalin app) {
         app.get("/readings/{uuid}", this::getReadingByUuid);
+        //app.get("/readings", this::getAllReadings);
+        app.get("/readings", this::getReadingsByFilters);
         app.post("/readings", this::postReading);
         app.put("/readings/{uuid}", this::putReading);
         app.delete("/readings/{uuid}", this::deleteReading);
@@ -33,6 +39,21 @@ public class ReadingController {
     //Helper Method for UUID Parsing
     private UUID parseUuid(Context ctx) {
         return UUID.fromString(ctx.pathParam("uuid"));
+    }
+
+    //Helper Method for Date Parsing
+    private LocalDate parseDate(Context ctx, String paramName, LocalDate defaultValue) {
+        String dateParam = ctx.queryParam(paramName);
+        if (dateParam == null || dateParam.isEmpty()) {
+            return defaultValue;
+        }
+        try {
+            return LocalDate.parse(dateParam);
+        } catch (DateTimeParseException e) {
+            throw new IllegalArgumentException(
+                    "Invalid date format for " + paramName + ", expected yyyy-MM-dd"
+            );
+        }
     }
 
     //Helper Method for JSON-Schema Validation
@@ -57,6 +78,37 @@ public class ReadingController {
         if (handleReadingNotFound(ctx, reading)) return;
         validateJsonSchema(reading, "reading.json", ctx);
         ctx.json(reading);
+        ctx.status(200);
+    }
+
+    private void getReadingsByFilters(Context ctx) throws SQLException {
+        UUID customerId;
+        String customerParam = ctx.queryParam("customer");
+        if (customerParam == null || customerParam.isEmpty()) {
+            ctx.status(400).json(new JSONObject().put("error", "Missing customer UUID")); //TODO: Interpretation Question is the Customer Id necessary?
+            return;
+        }
+        try {
+            customerId = UUID.fromString(customerParam);
+        } catch (IllegalArgumentException e) {
+            ctx.status(400).json(new JSONObject().put("error", "Invalid customer UUID format"));
+            return;
+        }
+
+        LocalDate startDate;
+        LocalDate endDate;
+        try {
+            startDate = parseDate(ctx, "start", null);
+            endDate = parseDate(ctx, "end", LocalDate.now());
+        } catch (IllegalArgumentException e) {
+            ctx.status(400).json(new JSONObject().put("error", e.getMessage()));
+            return;
+        }
+
+        String kindOfMeter = ctx.queryParam("kindOfMeter");
+        List<Reading> readings = readingDao.getFilteredReadings(customerDao, customerId, startDate, endDate, kindOfMeter);
+        validateJsonSchema(readings, "readings.json", ctx);
+        ctx.json(readings);
         ctx.status(200);
     }
 

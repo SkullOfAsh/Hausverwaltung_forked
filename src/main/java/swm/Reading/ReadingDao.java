@@ -3,13 +3,9 @@ package swm.Reading;
 import swm.customer.Customer;
 import swm.customer.CustomerDao;
 
-import swm.database.DatabaseConnection;
+import java.sql.*;
 
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
-import java.sql.SQLException;
-
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -139,6 +135,50 @@ public class ReadingDao {
             }
         } catch (Exception e) {
             throw new SQLException(e);
+        }
+        return readings;
+    }
+
+    public List<Reading> getFilteredReadings(CustomerDao customerDao, UUID customerId, LocalDate startDate, LocalDate endDate, String kindOfMeter) throws SQLException {
+        StringBuilder sqlBaseQuery = new StringBuilder("SELECT * FROM reading WHERE customer_id = ?");
+        List<Reading> readings = new ArrayList<>();
+        List<Object> params = new ArrayList<>();
+        params.add(customerId);
+
+        if (startDate != null) {
+            sqlBaseQuery.append(" AND date_of_reading >= ?");
+            params.add(Date.valueOf(startDate));
+        }
+        if (endDate != null) {
+            sqlBaseQuery.append(" AND date_of_reading <= ?");
+            params.add(Date.valueOf(endDate));
+        }
+        if (kindOfMeter != null && !kindOfMeter.isEmpty()) {
+            sqlBaseQuery.append(" AND kind_of_meter = ?");
+            params.add(kindOfMeter);
+        }
+
+        try (PreparedStatement pst = connection.prepareStatement(sqlBaseQuery.toString())) {
+            for (int i = 0; i < params.size(); i++) {
+                pst.setObject(i + 1, params.get(i));
+            }
+            ResultSet rs = pst.executeQuery();
+            while (rs.next()) {
+                UUID customerUuid = UUID.fromString(rs.getString("customer_id"));
+                Customer customer = customerDao.readCustomer(customerUuid);
+                Reading reading = new Reading();
+                reading.setId(UUID.fromString(rs.getString("id")));
+                reading.setComment(rs.getString("comment"));
+                reading.setDateOfReading(rs.getDate("date_of_reading").toLocalDate());
+                reading.setMeterCount(rs.getDouble("meter_count"));
+                reading.setMeterId(rs.getString("meter_id"));
+                reading.setCustomer(customer);
+                reading.setSubstitute(rs.getBoolean("substitute"));
+                reading.setKindOfMeter(Reading.KindOfMeter.valueOf(rs.getString("kind_of_meter")));
+                readings.add(reading);
+            }
+        } catch (Exception e) {
+            throw new SQLException("Error retrieving filtered readings: " + e.getMessage(), e);
         }
         return readings;
     }
