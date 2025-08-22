@@ -1,20 +1,35 @@
 import axios from "axios";
 
 const api = axios.create({
-  baseURL: "http://localhost:8080",
+    baseURL: "http://localhost:8080",
     headers: {
         "Content-Type": "application/json",
         "Access-Control-Allow-Origin": "*",
     }
 });
+export const getFilteredReadings = async ({customer, start, end, kindOfMeter}) => {
+    try {
+        const params = {};
+        if (customer) params.customer = customer;
+        if (start) params.start = start;
+        if (end) params.end = end;
+        if (kindOfMeter) params.kindOfMeter = kindOfMeter;
+
+        const response = await api.get("/readings", {params});
+        return response.data;
+    } catch (error) {
+        console.error("Error fetching readings:", error);
+        throw error;
+    }
+};
 export const getReadings = async () => {
-  try {
-    const response = await api.get("/readings");
-    return response.data;
-  } catch (error) {
-    console.error("Error fetching readings:", error);
-    throw error;
-  }
+    try {
+        const response = await api.get("/readings");
+        return response.data;
+    } catch (error) {
+        console.error("Error fetching readings:", error);
+        throw error;
+    }
 };
 export const getReadingById = async (id) => {
     try {
