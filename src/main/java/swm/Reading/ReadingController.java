@@ -85,7 +85,7 @@ public class ReadingController {
         UUID customerId;
         String customerParam = ctx.queryParam("customer");
         if (customerParam == null || customerParam.isEmpty()) {
-            ctx.status(400).json(new JSONObject().put("error", "Missing customer UUID")); //TODO: Interpretation Question is the Customer Id necessary?
+            ctx.status(400).json(new JSONObject().put("error", "Missing customer UUID"));
             return;
         }
         try {

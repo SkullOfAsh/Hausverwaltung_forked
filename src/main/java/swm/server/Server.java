@@ -5,6 +5,7 @@ import swm.Reading.ReadingController;
 import swm.customer.CustomerController;
 import swm.database.DatabaseConnection;
 import swm.database.IDatabaseConnection;
+
 import java.sql.SQLException;
 
 public class Server {
@@ -20,8 +21,13 @@ public class Server {
         CustomerController customerController = new CustomerController(dbConnection);
         ReadingController readingController = new ReadingController(dbConnection);
 
-        // Logic to start the server
-        Javalin app = Javalin.create().start(8080);
+        Javalin app = Javalin.create(config -> {
+            config.bundledPlugins.enableCors(cors -> {
+                cors.addRule(it -> {
+                    it.anyHost();
+                });
+            });
+        }).start(8080);
         System.out.println("Start server");
         System.out.println(url);
 

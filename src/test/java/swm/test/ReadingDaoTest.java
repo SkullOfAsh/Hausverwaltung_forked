@@ -180,6 +180,7 @@ public class ReadingDaoTest extends DatabaseTestBase {
         @Test
         @DisplayName("readAllReadings – Readings not existing")
         void readAllReadingsTest_emptyList() throws SQLException {
+            //TODO: Truncate Test Database
             List<Reading> readings = readingDao.readAllReadings(customerDao); //TODO: This should return an empty list if no readings exist. This can only work if the database is empty.
             Assertions.assertNotNull(readings);
         }
