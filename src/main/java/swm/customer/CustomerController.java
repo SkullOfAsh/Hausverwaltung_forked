@@ -13,32 +13,36 @@ import java.io.InputStream;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import java.util.*;
 
 import io.javalin.http.Context;
 
 import org.json.JSONObject;
 import org.json.JSONTokener;
+import swm.common.SchemaValidator;
 import swm.database.IDatabaseConnection;
 
 
 public class CustomerController {
     private final CustomerDao customerDao;
     private final ReadingDao readingDao;
-    private final Schema schemaCustomer;
-    private final Schema schemaCustomerList;
-    private final Schema schemaCustomerXReading;
+    //private final Schema schemaCustomer;
+    //private final Schema schemaCustomerList;
+    //private final Schema schemaCustomerXReading;
 
     public CustomerController(IDatabaseConnection dbConnection) throws SQLException {
         Connection connection = dbConnection.getConnection();
         this.customerDao = new CustomerDao(connection);
         this.readingDao = new ReadingDao(connection);
-        this.schemaCustomer = loadSchemaCustomer("schemas/customer.json");
+        /*this.schemaCustomer = loadSchemaCustomer("schemas/customer.json");
         this.schemaCustomerList = loadSchemaCustomer("schemas/customers.json");
-        this.schemaCustomerXReading = loadSchemaCustomer("schemas/customerXReading.json");
+        this.schemaCustomerXReading = loadSchemaCustomer("schemas/customerXReading.json");*/
     }
 
-    private Schema loadSchemaCustomer(String schemaPath) {
+
+
+    /*private Schema loadSchemaCustomer(String schemaPath) {
         try (InputStream inputStream = getClass().getClassLoader().getResourceAsStream(schemaPath)) {
             if (inputStream == null) {
                 throw new RuntimeException("Could not find schema data.");
@@ -48,7 +52,7 @@ public class CustomerController {
         } catch (Exception e) {
             throw new RuntimeException("Error loading JSON Schema: " + e.getMessage());
         }
-    }
+    }*/
 
     public void registerRoutes(Javalin app) {
         app.post("/customers", this::createCustomer);
@@ -58,12 +62,47 @@ public class CustomerController {
         app.delete("/customers/{uuid}", this::deleteCustomer);
     }
 
+    //helper methods
+    private UUID parseUuid(Context ctx) {
+        return UUID.fromString(ctx.pathParam("uuid"));
+    }
+
+    /*
+    private LocalDate parseDate(Context ctx, String paramName, LocalDate defaultValue) {
+        String dateParam = ctx.queryParam(paramName);
+        if (dateParam == null || dateParam.isEmpty()) {
+            return defaultValue;
+        }
+        try {
+            return LocalDate.parse(dateParam);
+        } catch (DateTimeParseException e) {
+            throw new IllegalArgumentException(
+                    "Invalid date format for " + paramName + ", expected YYYY-MM-DD"
+            );
+        }
+    }*/
+
+    private void validateJsonSchema(Object obj, String schemaName, Context ctx) {
+        SchemaValidator validator = new SchemaValidator();
+        validator.validateSchema(new JSONObject(obj), schemaName, ctx);
+    }
+
+    private boolean handleCustomerNotFound(Context ctx, Customer customer) {
+        if (customer == null) {
+            ctx.status(404);
+            ctx.json(new JSONObject().put("error", "Customer not found"));
+            return true;
+        }
+        return false;
+    }
+
     private void createCustomer(Context ctx) {
         try {
             //Liest den JSON-Request-Body und wandelt ihn in ein JSONObject um.
             JSONObject jsonObject = new JSONObject(ctx.body());
             //Validiert das JSON-Objekt gegen ein JSON-Schema (schemaCustomer), um sicherzustellen, dass es korrekt aufgebaut ist. Wenn es nicht passt, wird eine ValidationException ausgelöst.
-            schemaCustomer.validate(jsonObject);
+            //schemaCustomer.validate(jsonObject);
+            validateJsonSchema(jsonObject, "customer.json", ctx);
 
             //Extrahiert das eigentliche Kundenobjekt aus dem JSON unter dem Schlüssel "customer"
             JSONObject jsonCustomer = jsonObject.getJSONObject("customer");
@@ -99,7 +138,8 @@ public class CustomerController {
     private void updateCustomer(Context ctx) {
         try {
             JSONObject jsonObject = new JSONObject(ctx.body());
-            schemaCustomer.validate(jsonObject);
+            //schemaCustomer.validate(jsonObject);
+            validateJsonSchema(jsonObject, "customer.json", ctx);
 
             JSONObject customerJson = jsonObject.getJSONObject("customer");
 
@@ -111,10 +151,7 @@ public class CustomerController {
             UUID id = UUID.fromString(customerJson.getString("id"));
 
             Customer customerExist = customerDao.readCustomer(id);
-            if (customerExist == null) {
-                ctx.status(404).result("Customer not found");
-                return;
-            }
+            if (handleCustomerNotFound(ctx, customerExist)) return;
 
             Customer updatedCustomer = new Customer();
             updatedCustomer.setId(id);
@@ -158,7 +195,7 @@ public class CustomerController {
             JSONObject responseObject = new JSONObject();
             responseObject.put("customers", jsonArray);
 
-            schemaCustomerList.validate(responseObject);
+            validateJsonSchema(responseObject, "customers.json", ctx);
 
 
             ctx.status(200).json(responseObject.toMap());
@@ -171,12 +208,10 @@ public class CustomerController {
 
     private void readCustomer(Context ctx) {
         try {
-            UUID id = UUID.fromString(ctx.pathParam("uuid"));
+            UUID id = parseUuid(ctx);
+
             Customer customerExist = customerDao.readCustomer(id);
-            if (customerExist == null) {
-                ctx.status(404).result("Customer not found");
-                return;
-            }
+            if (handleCustomerNotFound(ctx, customerExist)) return;
 
             JSONObject customerJson = new JSONObject();
             customerJson.put("id", customerExist.getId().toString());
@@ -192,7 +227,8 @@ public class CustomerController {
             JSONObject jsonObject = new JSONObject();
             jsonObject.put("customer", customerJson);
 
-            schemaCustomer.validate(jsonObject);
+            validateJsonSchema(jsonObject, "customer.json", ctx);
+
             ctx.status(200).json(jsonObject.toMap());
         } catch (Exception e) {
             throw new RuntimeException(e);
@@ -202,13 +238,10 @@ public class CustomerController {
     //TODO: Not working!
     private void deleteCustomer(Context ctx) {
         try {
-            UUID id = UUID.fromString(ctx.pathParam("uuid"));
+            UUID id = parseUuid(ctx);
 
             Customer customerExist = customerDao.readCustomer(id);
-            if (customerExist == null) {
-                ctx.status(404).result("Customer not found");
-                return;
-            }
+            if (handleCustomerNotFound(ctx, customerExist)) return;
 
             List<Reading> allReadings = readingDao.readAllReadings(customerDao);
             List<Reading> readingsForCustomer = new ArrayList<>();
@@ -253,7 +286,7 @@ public class CustomerController {
             responseJson.put("customer", customerJson);
             responseJson.put("readings", readingsArray);
 
-            schemaCustomerXReading.validate(responseJson);
+            validateJsonSchema(responseJson, "customerXReading.json", ctx);
 
             ctx.status(200).json(responseJson.toMap());
 
