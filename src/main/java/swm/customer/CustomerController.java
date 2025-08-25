@@ -89,8 +89,7 @@ public class CustomerController {
 
     private boolean handleCustomerNotFound(Context ctx, Customer customer) {
         if (customer == null) {
-            ctx.status(404);
-            ctx.json(new JSONObject().put("error", "Customer not found"));
+            ctx.status(404).result("Customer not found");
             return true;
         }
         return false;
@@ -104,8 +103,18 @@ public class CustomerController {
             //schemaCustomer.validate(jsonObject);
             validateJsonSchema(jsonObject, "customer.json", ctx);
 
+            if (!jsonObject.has("customer") || jsonObject.isNull("customer")) {
+                ctx.status(400).result("Invalid customer object");
+                return;
+            }
+
             //Extrahiert das eigentliche Kundenobjekt aus dem JSON unter dem Schlüssel "customer"
             JSONObject jsonCustomer = jsonObject.getJSONObject("customer");
+
+            if (!jsonCustomer.has("gender") || jsonCustomer.isNull("gender")){
+                ctx.status(400).result("Invalid customer object -> gender is null");
+                return;
+            }
 
             Customer customer = new Customer();
             if (jsonCustomer.has("id") && !jsonCustomer.isNull("id")) {
@@ -115,7 +124,13 @@ public class CustomerController {
             }
             customer.setFirstName(jsonCustomer.getString("firstName"));
             customer.setLastName(jsonCustomer.getString("lastName"));
-            customer.setGender(Customer.Gender.valueOf(jsonCustomer.getString("gender")));
+            try {
+                customer.setGender(Customer.Gender.valueOf(jsonCustomer.getString("gender")));
+            }catch (IllegalArgumentException e){
+                ctx.status(400).result("Invalid customer object -> invalid gender");
+                return;
+            }
+
             if (jsonCustomer.has("birthDate") && !jsonCustomer.isNull("birthDate")) {
                 customer.setBirthDate(LocalDate.parse(jsonCustomer.getString("birthDate")));
             }
@@ -157,7 +172,12 @@ public class CustomerController {
             updatedCustomer.setId(id);
             updatedCustomer.setFirstName(customerJson.getString("firstName"));
             updatedCustomer.setLastName(customerJson.getString("lastName"));
-            updatedCustomer.setGender(Customer.Gender.valueOf(customerJson.getString("gender")));
+            try {
+                updatedCustomer.setGender(Customer.Gender.valueOf(customerJson.getString("gender")));
+            }catch (IllegalArgumentException e){
+                ctx.status(400).result("Invalid customer object -> invalid gender");
+                return;
+            }
             if (customerJson.has("birthDate") && !customerJson.isNull("birthDate")) {
                 updatedCustomer.setBirthDate(LocalDate.parse(customerJson.getString("birthDate")));
             }
