@@ -3,10 +3,17 @@ package swm.test;
 import io.javalin.Javalin;
 import io.restassured.RestAssured;
 import org.junit.jupiter.api.*;
+import swm.Reading.Reading;
+import swm.Reading.ReadingDao;
+import swm.customer.Customer;
 import swm.customer.CustomerController;
+import swm.customer.CustomerDao;
 import swm.database.IDatabaseConnection;
 
 import java.sql.*;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.UUID;
 
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.*;
@@ -17,17 +24,17 @@ public class CustomerControllerTest extends DatabaseTestBase {
 
     private Connection connection;
     private Javalin app;
+    private CustomerController customerController;
 
     @BeforeAll
-    void setUpDatabase() throws SQLException {
+    void setUp() throws SQLException {
         connection = DatabaseTestBase.getConnection();
 
-        IDatabaseConnection iDatabaseConnection = new IDatabaseConnection() {
+        IDatabaseConnection dbConn = new IDatabaseConnection() {
+            @Override public Connection getConnection() throws SQLException { return connection; }
+            @Override public void openConnection(String filename) {}
             @Override
-            public void openConnection(String filename) throws SQLException {}
-
-            @Override
-            public void createAllTables(){
+            public void createAllTables() {
                 try (Statement st = connection.createStatement()) {
                     st.execute("CREATE TABLE IF NOT EXISTS customer (" +
                             "id VARCHAR(36) PRIMARY KEY," +
@@ -39,59 +46,60 @@ public class CustomerControllerTest extends DatabaseTestBase {
                     st.execute("CREATE TABLE IF NOT EXISTS reading (" +
                             "id VARCHAR(36) PRIMARY KEY," +
                             "customer_id VARCHAR(36)," +
-                            "date_of_reading DATE," +
-                            "kind_of_meter VARCHAR(50)," +
-                            "meter_count DOUBLE," +
                             "meter_id VARCHAR(255)," +
+                            "date_of_reading DATE," +
+                            "meter_count DOUBLE," +
+                            "substitute BOOLEAN," +
+                            "kind_of_meter VARCHAR(50)," +
                             "comment VARCHAR(255)," +
-                            "substitute BOOLEAN" +
+                            "FOREIGN KEY (customer_id) REFERENCES customer(id) ON DELETE SET NULL" +
                             ")");
-                }catch (SQLException e){
-                    System.out.println(e);
+                } catch (SQLException e) {
+                    throw new RuntimeException(e);
                 }
             }
-
-            @Override
-            public void removeAllTables() {}
-
+            @Override public void removeAllTables() {}
             @Override public void truncateAllTables() {}
-
             @Override public void closeConnection() throws SQLException {}
-
-            @Override
-            public Connection getConnection() throws SQLException {
-                return connection;
-            }
         };
 
-        iDatabaseConnection.createAllTables();
+        customerController = new CustomerController(dbConn);
+
+// **wichtig**
+        dbConn.createAllTables(); // <-- Tabellen erstellen
+
+
+
+
 
         app = Javalin.create();
-        new CustomerController(iDatabaseConnection).registerRoutes(app);
+        customerController.registerRoutes(app);
+
         app.start(0);
+
         RestAssured.baseURI = "http://localhost";
         RestAssured.port = app.port();
-        System.out.println("Starting ReadingDao tests...");
+
+        System.out.println("Starting CustomerController tests...");
     }
 
     @BeforeEach
-    void clearDatabase() throws Exception {
+    void clearDatabase() throws SQLException {
         try (Statement st = connection.createStatement()) {
             st.execute("DELETE FROM reading");
             st.execute("DELETE FROM customer");
         }
     }
 
-    @AfterAll
-    void tearDown() throws Exception {
-        if (app != null) app.stop();
-        //if (connection != null) connection.close();
-        System.out.println("CustomerController testing finished!");
+    @AfterEach
+    void testFinished() {
+        System.out.println("Test Completed");
     }
 
-    @AfterEach
-    void testFinished(){
-        System.out.println("Test Completed");
+    @AfterAll
+    void tearDown() throws SQLException {
+        if (app != null) app.stop();
+        System.out.println("CustomerController testing finished!");
     }
 
     @Nested
@@ -419,7 +427,7 @@ public class CustomerControllerTest extends DatabaseTestBase {
 
             given().contentType("application/json").body(json).when().put("/customers")
                     .then().statusCode(400)
-                    .body(containsString("Error while trying to create customer"));
+                    .body(containsString("Error while trying to update customer"));
         }
 
 
@@ -467,7 +475,7 @@ public class CustomerControllerTest extends DatabaseTestBase {
                     .put("/customers")
                     .then()
                     .statusCode(400)
-                    .body(containsString("Error while trying to create customer"));
+                    .body(containsString("Error while trying to update customer"));
         }
 
         @Test
@@ -657,100 +665,121 @@ public class CustomerControllerTest extends DatabaseTestBase {
 
     }
 
-/*
+    //TODO: DELETE CUSTOMER ÜBERARBEITEN UND TESTEN!
+
     @Nested
     @DisplayName("Tests for deleteCustomer")
-    class deleteCustomer{
+    class DeleteCustomer {
+        @Test
+        @DisplayName("Delete existing customer with readings via REST")
+        void deleteCustomerWithReadings() throws SQLException {
+            // 1. Kunde anlegen
+            Customer customer = new Customer();
+            customer.setId(UUID.fromString("22222222-2222-2222-2222-222222222222"));
+            customer.setFirstName("Max");
+            customer.setLastName("Mustermann");
+            customer.setGender(Customer.Gender.M);
+            customer.setBirthDate(LocalDate.of(1990, 1, 1));
+            new CustomerDao(connection).createCustomer(customer);
+
+            // 2. Ablesung für den Kunden anlegen
+            Reading reading = new Reading();
+            reading.setId(UUID.fromString("33333333-3333-3333-3333-333333333333"));
+            reading.setCustomer(customer);
+            reading.setDateOfReading(LocalDate.of(2025, 8, 26));
+            reading.setMeterId("Meter-01");
+            reading.setMeterCount(100.5);
+            reading.setSubstitute(false);
+            reading.setKindOfMeter(Reading.KindOfMeter.STROM);
+            reading.setComment("Test Reading");
+            new ReadingDao(connection).createReading(reading, new CustomerDao(connection));
+
+            // 3. DELETE-Request ausführen
+            given()
+                    .when()
+                    .delete("/customers/22222222-2222-2222-2222-222222222222")
+                    .then()
+                    .statusCode(200)
+                    .body("customer.uuid", equalTo("22222222-2222-2222-2222-222222222222"))
+                    .body("customer.firstName", equalTo("Max"))
+                    .body("readings[0].uuid", equalTo("33333333-3333-3333-3333-333333333333"))
+                    .body("readings[0].customer", nullValue())
+                    .body("readings[0].meterId", equalTo("Meter-01"))
+                    .body("readings[0].kindOfMeter", equalTo("STROM"))
+                    .body("readings[0].metercount", equalTo(100.5f))
+                    .body("readings[0].substitute", equalTo(false))
+                    .body("readings[0].comment", equalTo("Test Reading"));
+
+            // 4. Optional: Prüfen, dass der Kunde wirklich gelöscht wurde
+            List<Customer> remainingCustomers = new CustomerDao(connection).readAllCustomers();
+            Assertions.assertTrue(remainingCustomers.isEmpty(), "Customer should be deleted");
+
+            // 5. Optional: Prüfen, dass die Ablesung noch existiert und customer = null
+            List<Reading> remainingReadings = new ReadingDao(connection).readAllReadings(new CustomerDao(connection));
+            Assertions.assertEquals(1, remainingReadings.size());
+            Assertions.assertNull(remainingReadings.get(0).getCustomer(), "Reading.customer should be null");
+        }
+
+
+
 
         @Test
-        void deleteCustomer_CustomerNotFound_ShouldReturn404() {
-            String fakeUuid = UUID.randomUUID().toString();
-
-            RestAssured.given()
-                    .when()
-                    .delete("/customers/" + fakeUuid)
+        @DisplayName("Delete non-existing customer")
+        void deleteNonExistingCustomer() {
+            UUID nonExistingId = UUID.randomUUID();
+            given()
+                    .when().delete("/customers/" + nonExistingId)
                     .then()
                     .statusCode(404)
-                    .body(equalTo("Customer not found"));
+                    .body(containsString("Customer not found"));
         }
 
         @Test
-        void deleteCustomer_CustomerWithoutReadings_ShouldDeleteAndReturnCustomer() throws SQLException {
-            // Kunde ohne Lesungen anlegen
-            UUID customerId = UUID.randomUUID();
-            try (PreparedStatement ps = connection.prepareStatement(
-                    "INSERT INTO customer (id, first_name, last_name, gender, birth_date) VALUES (?, ?, ?, ?, ?)")) {
-                ps.setString(1, customerId.toString());
-                ps.setString(2, "Max");
-                ps.setString(3, "Mustermann");
-                ps.setString(4, "M");
-                ps.setDate(5, Date.valueOf("1980-01-01"));
-                ps.executeUpdate();
-            }
+        @DisplayName("Delete customer without readings")
+        void deleteCustomerWithoutReadings() {
+            // Neuen Kunden ohne Ablesung erstellen
+            String customerJson = """
+                    {
+                      "customer": {
+                        "firstName": "NoReading",
+                        "lastName": "User",
+                        "gender": "M"
+                      }
+                    }
+                    """;
 
-            RestAssured.given()
-                    .when()
-                    .delete("/customers/" + customerId.toString())
+            UUID idNoReading = UUID.fromString(
+                    given().contentType("application/json").body(customerJson)
+                            .when().post("/customers")
+                            .then().statusCode(201)
+                            .extract().path("id")
+            );
+
+            // DELETE: Methode löscht den Kunden und liefert 200 mit leerem readings-Array
+            given()
+                    .when().delete("/customers/" + idNoReading)
                     .then()
                     .statusCode(200)
-                    .body("customer.uuid", equalTo(customerId.toString()))
-                    .body("readings.size()", equalTo(0));
+                    .body("customer.uuid", equalTo(idNoReading.toString()))
+                    .body("readings", hasSize(0));
+
+            // Prüfen, dass Kunde nicht mehr existiert (nach dem Löschen)
+            given().when().get("/customers/" + idNoReading)
+                    .then().statusCode(404);
         }
+
 
         @Test
-        void deleteCustomer_InvalidUUID_ShouldReturn500() {
-            RestAssured.given()
-                    .when()
-                    .delete("/customers/invalid-uuid")
+        @DisplayName("Delete with invalid UUID format")
+        void deleteInvalidUUID() {
+            given()
+                    .when().delete("/customers/invalid-uuid")
                     .then()
-                    .statusCode(500);
+                    .statusCode(400);
         }
-
-        @Test
-        void deleteCustomer_CustomerWithReadings_ShouldDeleteAndReturnCustomerWithReadings() throws SQLException {
-            // Kunde anlegen
-            UUID customerId = UUID.randomUUID();
-            try (PreparedStatement ps = connection.prepareStatement(
-                    "INSERT INTO customer (id, first_name, last_name, gender, birth_date) VALUES (?, ?, ?, ?, ?)")) {
-                ps.setString(1, customerId.toString());
-                ps.setString(2, "Anna");
-                ps.setString(3, "Schmidt");
-                ps.setString(4, "M");
-                ps.setDate(5, Date.valueOf("1990-05-05"));
-                ps.executeUpdate();
-            }
-
-            // Lesung anlegen
-            UUID readingId = UUID.randomUUID();
-            try (PreparedStatement ps = connection.prepareStatement(
-                    "INSERT INTO reading (id, customer_id, date_of_reading, kind_of_meter, meter_count, meter_id, comment, substitute) " +
-                            "VALUES (?, ?, ?, ?, ?, ?, ?, ?)")) {
-                ps.setString(1, readingId.toString());
-                ps.setString(2, customerId.toString());
-                ps.setDate(3, Date.valueOf("2023-08-01"));
-                ps.setString(4, "ELECTRIC");
-                ps.setDouble(5, 123.45);
-                ps.setString(6, "meter123");
-                ps.setString(7, "Test reading");
-                ps.setBoolean(8, false);
-                ps.executeUpdate();
-            }
-
-            RestAssured.given()
-                    .when()
-                    .delete("/customers/" + customerId.toString())
-                    .then()
-                    .statusCode(200)
-                    .body("customer.uuid", equalTo(customerId.toString()))
-                    .body("readings.size()", equalTo(1))
-                    .body("readings[0].uuid", equalTo(readingId.toString()))
-                    .body("readings[0].comment", equalTo("Test reading"))
-                    .body("readings[0].customer", nullValue());
-        }
-
-
-
-
     }
-*/
+
+
+
+
 }
