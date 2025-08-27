@@ -16,7 +16,6 @@ import static org.junit.jupiter.api.Assertions.*;
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 public class CustomerDaoTest extends DatabaseTestBase {
-    //private DatabaseConnection connection;
     private Connection connection;
     private CustomerDao customerDao;
     private ReadingDao readingDao;
@@ -68,7 +67,7 @@ public class CustomerDaoTest extends DatabaseTestBase {
 
             Customer getCustomer = customerDao.readCustomer(uuid);
 
-            assertNotNull(getCustomer,"Customer should nod be null");
+            assertNotNull(getCustomer,"Customer should not be null");
             assertEquals(uuid, getCustomer.getId(), "Object id and DB id should match");
             assertEquals("Falk", getCustomer.getFirstName(), "Object firstName and DB firstName should match");
             assertEquals("Penzkirschner", getCustomer.getLastName(), "Object lastName and DB lastName should match");

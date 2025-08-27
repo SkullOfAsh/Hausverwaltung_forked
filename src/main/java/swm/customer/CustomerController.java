@@ -1,6 +1,7 @@
 package swm.customer;
 
 import io.javalin.Javalin;
+import io.javalin.http.BadRequestResponse;
 import org.everit.json.schema.ValidationException;
 import org.json.*;
 import swm.Reading.Reading;
@@ -39,7 +40,12 @@ public class CustomerController {
 
     //helper methods
     private UUID parseUuid(Context ctx) {
-        return UUID.fromString(ctx.pathParam("uuid"));
+        String raw = ctx.pathParam("uuid");
+        try {
+            return UUID.fromString(raw);
+        } catch (IllegalArgumentException e) {
+            throw new BadRequestResponse("Invalid UUID format");
+        }
     }
 
     private void validateJsonSchema(Object obj, String schemaName, Context ctx) {
@@ -180,88 +186,48 @@ public class CustomerController {
         }
     }
 
-    private void readCustomer(Context ctx) {
-        try {
-            UUID id = parseUuid(ctx);
+    private void readCustomer(Context ctx) throws SQLException {
+        UUID id = parseUuid(ctx); // wirft BadRequestResponse -> Javalin liefert 400
 
-            Customer customerExist = customerDao.readCustomer(id);
-            if (handleCustomerNotFound(ctx, customerExist)) return;
+        Customer customerExist = customerDao.readCustomer(id);
+        if (handleCustomerNotFound(ctx, customerExist)) return;
 
-            JSONObject customerJson = new JSONObject();
-            customerJson.put("id", customerExist.getId().toString());
-            customerJson.put("firstName", customerExist.getFirstName());
-            customerJson.put("lastName", customerExist.getLastName());
-            customerJson.put("gender", customerExist.getGender().name());
-            if (customerExist.getBirthDate() != null) {
-                customerJson.put("birthDate", customerExist.getBirthDate().toString());
-            } else {
-                customerJson.put("birthDate", JSONObject.NULL);
-            }
-
-            JSONObject jsonObject = new JSONObject();
-            jsonObject.put("customer", customerJson);
-
-            validateJsonSchema(jsonObject, "customer.json", ctx);
-
-            ctx.status(200).json(jsonObject.toMap());
-        } catch (Exception e) {
-            throw new RuntimeException(e);
+        JSONObject customerJson = new JSONObject();
+        customerJson.put("id", customerExist.getId().toString());
+        customerJson.put("firstName", customerExist.getFirstName());
+        customerJson.put("lastName", customerExist.getLastName());
+        customerJson.put("gender", customerExist.getGender().name());
+        if (customerExist.getBirthDate() != null) {
+            customerJson.put("birthDate", customerExist.getBirthDate().toString());
+        } else {
+            customerJson.put("birthDate", JSONObject.NULL);
         }
+
+        JSONObject jsonObject = new JSONObject();
+        jsonObject.put("customer", customerJson);
+
+        validateJsonSchema(jsonObject, "customer.json", ctx);
+
+        ctx.status(200).json(jsonObject.toMap());
     }
 
 
-    private void deleteCustomer(Context ctx) {
-        try {
-            UUID id;
-            try {
-                id = parseUuid(ctx);
-            }catch (IllegalArgumentException e) {
-                ctx.status(400).result("Invalid UUID format");
-                return;
+
+    private void deleteCustomer(Context ctx) throws SQLException {
+        UUID id = parseUuid(ctx); // wirft BadRequestResponse -> 400
+
+        Customer customerExist = customerDao.readCustomer(id);
+        if (handleCustomerNotFound(ctx, customerExist)) return;
+
+        List<Reading> allReadings = readingDao.readAllReadings(customerDao);
+        List<Reading> readingsForCustomer = new ArrayList<>();
+        for (Reading reading : allReadings) {
+            if (reading.getCustomer() != null && id.equals(reading.getCustomer().getId())) {
+                readingsForCustomer.add(reading);
             }
+        }
 
-            Customer customerExist = customerDao.readCustomer(id);
-            if (handleCustomerNotFound(ctx, customerExist)) return;
-
-            List<Reading> allReadings = readingDao.readAllReadings(customerDao);
-            List<Reading> readingsForCustomer = new ArrayList<>();
-            for (Reading reading : allReadings) {
-                if (reading.getCustomer() != null && id.equals(reading.getCustomer().getId())) {
-                    readingsForCustomer.add(reading);
-                }
-            }
-
-            if (readingsForCustomer.isEmpty()) {
-                customerDao.deleteCustomer(id);
-
-                JSONObject customerJson = new JSONObject();
-                customerJson.put("uuid", customerExist.getId().toString());
-                customerJson.put("firstName", customerExist.getFirstName());
-                customerJson.put("lastName", customerExist.getLastName());
-                customerJson.put("gender", customerExist.getGender().name());
-                if (customerExist.getBirthDate() != null) {
-                    customerJson.put("birthDate", customerExist.getBirthDate().toString());
-                } else {
-                    customerJson.put("birthDate", JSONObject.NULL);
-                }
-
-                JSONArray readingsArray = new JSONArray(); // leer
-
-                JSONObject responseJson = new JSONObject();
-                responseJson.put("customer", customerJson);
-                responseJson.put("readings", readingsArray);
-
-                validateJsonSchema(responseJson, "customerXReading.json", ctx);
-
-                ctx.status(200).json(responseJson.toMap());
-                return;
-            }
-
-            for (Reading reading : readingsForCustomer) {
-                reading.setCustomer(null);
-                readingDao.updateReading(reading.getId(), reading, customerDao);
-            }
-
+        if (readingsForCustomer.isEmpty()) {
             customerDao.deleteCustomer(id);
 
             JSONObject customerJson = new JSONObject();
@@ -275,19 +241,7 @@ public class CustomerController {
                 customerJson.put("birthDate", JSONObject.NULL);
             }
 
-            JSONArray readingsArray = new JSONArray();
-            for (Reading reading : readingsForCustomer) {
-                JSONObject r = new JSONObject();
-                r.put("uuid", reading.getId().toString());
-                r.put("customer", JSONObject.NULL);
-                r.put("dateOfReading", reading.getDateOfReading().toString());
-                r.put("comment", reading.getComment() != null ? reading.getComment() : JSONObject.NULL);
-                r.put("meterId", reading.getMeterId());
-                r.put("substitute", reading.getSubstitute());
-                r.put("metercount", reading.getMeterCount());
-                r.put("kindOfMeter", reading.getKindOfMeter().name());
-                readingsArray.put(r);
-            }
+            JSONArray readingsArray = new JSONArray(); // leer
 
             JSONObject responseJson = new JSONObject();
             responseJson.put("customer", customerJson);
@@ -296,11 +250,50 @@ public class CustomerController {
             validateJsonSchema(responseJson, "customerXReading.json", ctx);
 
             ctx.status(200).json(responseJson.toMap());
-
-        } catch (Exception e) {
-            throw new RuntimeException(e);
+            return;
         }
+
+        for (Reading reading : readingsForCustomer) {
+            reading.setCustomer(null);
+            readingDao.updateReading(reading.getId(), reading, customerDao);
+        }
+
+        customerDao.deleteCustomer(id);
+
+        JSONObject customerJson = new JSONObject();
+        customerJson.put("uuid", customerExist.getId().toString());
+        customerJson.put("firstName", customerExist.getFirstName());
+        customerJson.put("lastName", customerExist.getLastName());
+        customerJson.put("gender", customerExist.getGender().name());
+        if (customerExist.getBirthDate() != null) {
+            customerJson.put("birthDate", customerExist.getBirthDate().toString());
+        } else {
+            customerJson.put("birthDate", JSONObject.NULL);
+        }
+
+        JSONArray readingsArray = new JSONArray();
+        for (Reading reading : readingsForCustomer) {
+            JSONObject r = new JSONObject();
+            r.put("uuid", reading.getId().toString());
+            r.put("customer", JSONObject.NULL);
+            r.put("dateOfReading", reading.getDateOfReading().toString());
+            r.put("comment", reading.getComment() != null ? reading.getComment() : JSONObject.NULL);
+            r.put("meterId", reading.getMeterId());
+            r.put("substitute", reading.getSubstitute());
+            r.put("metercount", reading.getMeterCount());
+            r.put("kindOfMeter", reading.getKindOfMeter().name());
+            readingsArray.put(r);
+        }
+
+        JSONObject responseJson = new JSONObject();
+        responseJson.put("customer", customerJson);
+        responseJson.put("readings", readingsArray);
+
+        validateJsonSchema(responseJson, "customerXReading.json", ctx);
+
+        ctx.status(200).json(responseJson.toMap());
     }
+
 
 
 }

@@ -65,12 +65,7 @@ public class CustomerControllerTest extends DatabaseTestBase {
 
         customerController = new CustomerController(dbConn);
 
-// **wichtig**
-        dbConn.createAllTables(); // <-- Tabellen erstellen
-
-
-
-
+        dbConn.createAllTables();
 
         app = Javalin.create();
         customerController.registerRoutes(app);
@@ -107,7 +102,7 @@ public class CustomerControllerTest extends DatabaseTestBase {
     class CreateCustomer{
 
         @Test
-        @DisplayName("successful without id")
+        @DisplayName("createCustomer - Successful without id")
         void createCustomer_successfulNoId() {
             String jsonBody = """
         {
@@ -121,14 +116,14 @@ public class CustomerControllerTest extends DatabaseTestBase {
         """;
 
             given().contentType("application/json").body(jsonBody).when().post("/customers")
-                    .then().log().all().statusCode(201).body("firstName", equalTo("Falk"))
+                    .then().statusCode(201).body("firstName", equalTo("Falk"))
                     .body("lastName", equalTo("Penzkirschner")).body("gender", equalTo("M"))
                     .body("birthDate", contains(2003, 5, 1));
 
         }
 
         @Test
-        @DisplayName("successful with id")
+        @DisplayName("createCustomer - Successful with id")
         void createCustomer_successfulId() {
             String jsonBody = """
         {
@@ -147,7 +142,7 @@ public class CustomerControllerTest extends DatabaseTestBase {
         }
 
         @Test
-        @DisplayName("invalid UUID format")
+        @DisplayName("createCustomer - Invalid UUID format")
         void createCustomer_invalidUUID() {
             String jsonBody = """
     {
@@ -167,9 +162,8 @@ public class CustomerControllerTest extends DatabaseTestBase {
         }
 
         @Test
-        @DisplayName("invalid body")
+        @DisplayName("createCustomer - Invalid body")
         void createCustomer_invalidBody() {
-            // Fehlendes Pflichtfeld gender
             String jsonBody = """
         {
           "customer": {
@@ -184,7 +178,7 @@ public class CustomerControllerTest extends DatabaseTestBase {
         }
 
         @Test
-        @DisplayName("missing Customer Object")
+        @DisplayName("createCustomer - Missing customer object")
         void createCustomer_missingCustomerObject() {
             String jsonBody = "{}";
 
@@ -193,7 +187,7 @@ public class CustomerControllerTest extends DatabaseTestBase {
         }
 
         @Test
-        @DisplayName("empty request body")
+        @DisplayName("createCustomer - Empty request body")
         void createCustomer_emptyBody() {
             String jsonBody = "";
 
@@ -202,7 +196,7 @@ public class CustomerControllerTest extends DatabaseTestBase {
         }
 
         @Test
-        @DisplayName("invalid Gender")
+        @DisplayName("createCustomer - Invalid gender")
         void createCustomer_invalidPart(){
             String jsonBody = """
         {
@@ -220,7 +214,7 @@ public class CustomerControllerTest extends DatabaseTestBase {
         }
 
         @Test
-        @DisplayName("invalid birthDate format")
+        @DisplayName("createCustomer - Invalid birthDate format")
         void createCustomer_invalidBirthDateFormat() {
             String jsonBody = """
                     {
@@ -239,7 +233,7 @@ public class CustomerControllerTest extends DatabaseTestBase {
         }
 
         @Test
-        @DisplayName("successful with null id")
+        @DisplayName("createCustomer - Successful with null id")
         void createCustomer_nullId() {
             String jsonBody = """
                     {
@@ -260,7 +254,7 @@ public class CustomerControllerTest extends DatabaseTestBase {
         }
 
         @Test
-        @DisplayName("successful without birthDate")
+        @DisplayName("createCustomer - Successful without birthDate")
         void createCustomer_noBirthDate() {
             String jsonBody = """
                     {
@@ -272,17 +266,9 @@ public class CustomerControllerTest extends DatabaseTestBase {
                     }
                     """;
 
-            given()
-                    .contentType("application/json")
-                    .body(jsonBody)
-                    .when()
-                    .post("/customers")
-                    .then()
-                    .statusCode(201)
-                    .body("birthDate", nullValue())
-                    .body("firstName", equalTo("Falk"))
-                    .body("lastName", equalTo("Penzkirschner"))
-                    .body("gender", equalTo("M"));
+            given().contentType("application/json").body(jsonBody).when().post("/customers")
+                    .then().statusCode(201).body("birthDate", nullValue()).body("firstName", equalTo("Falk"))
+                    .body("lastName", equalTo("Penzkirschner")).body("gender", equalTo("M"));
         }
 
     }
@@ -292,7 +278,7 @@ public class CustomerControllerTest extends DatabaseTestBase {
     @DisplayName("Tests for updateCustomer")
     class updateCustomer{
         @Test
-        @DisplayName("successful")
+        @DisplayName("updateCustomer - Successful")
         void updateCustomer_successful() {
             String createJson = """
                     {
@@ -305,9 +291,8 @@ public class CustomerControllerTest extends DatabaseTestBase {
                     }
                     """;
             String id = given().contentType("application/json").body(createJson).when().post("/customers")
-                    .then().log().ifStatusCodeIsEqualTo(400).statusCode(201).extract().path("id");
+                    .then().statusCode(201).extract().path("id");
 
-            // Jetzt aktualisieren
             String updateJson = String.format("""
                     {
                       "customer": {
@@ -325,7 +310,7 @@ public class CustomerControllerTest extends DatabaseTestBase {
         }
 
         @Test
-        @DisplayName("missing Id")
+        @DisplayName("updateCustomer - Missing id")
         void updateCustomer_missingId(){
             String json = """
                     {
@@ -344,7 +329,7 @@ public class CustomerControllerTest extends DatabaseTestBase {
 
 
         @Test
-        @DisplayName("missing Customer Object")
+        @DisplayName("updateCustomer - Missing customer object")
         void updateCustomer_customerNotFound(){
             String json = """
                     {
@@ -363,9 +348,8 @@ public class CustomerControllerTest extends DatabaseTestBase {
         }
 
         @Test
-        @DisplayName("invalid gender")
+        @DisplayName("updateCustomer - Invalid gender")
         void updateCustomer_invalidPart() {
-            // Zuerst einen gültigen Kunden anlegen
             String createJson = """
         {
           "customer": {
@@ -377,17 +361,9 @@ public class CustomerControllerTest extends DatabaseTestBase {
         }
         """;
 
-            String id = given()
-                    .contentType("application/json")
-                    .body(createJson)
-                    .when()
-                    .post("/customers")
-                    .then()
-                    .statusCode(201)
-                    .extract()
-                    .path("id");
+            String id = given().contentType("application/json").body(createJson).when().post("/customers")
+                    .then().statusCode(201).extract().path("id");
 
-            // Nun Update mit ungültigem Gender "X"
             String updateJson = String.format("""
         {
           "customer": {
@@ -400,18 +376,12 @@ public class CustomerControllerTest extends DatabaseTestBase {
         }
         """, id);
 
-            given()
-                    .contentType("application/json")
-                    .body(updateJson)
-                    .when()
-                    .put("/customers")
-                    .then()
-                    .statusCode(400)
-                    .body(containsString("Invalid customer object"));
+            given().contentType("application/json").body(updateJson).when().put("/customers").then()
+                    .statusCode(400).body(containsString("Invalid customer object"));
         }
 
         @Test
-        @DisplayName("invalid UUID in id")
+        @DisplayName("updateCustomer - Invalid UUID in id")
         void updateCustomer_invalidUUID() {
             String json = """
                     {
@@ -426,15 +396,13 @@ public class CustomerControllerTest extends DatabaseTestBase {
                     """;
 
             given().contentType("application/json").body(json).when().put("/customers")
-                    .then().statusCode(400)
-                    .body(containsString("Error while trying to update customer"));
+                    .then().statusCode(400).body(containsString("Error while trying to update customer"));
         }
 
 
         @Test
-        @DisplayName("invalid birthDate format")
+        @DisplayName("updateCustomer - Invalid birthDate format")
         void updateCustomer_invalidBirthDate() {
-            // Kunde anlegen
             String createJson = """
                     {
                       "customer": {
@@ -445,17 +413,9 @@ public class CustomerControllerTest extends DatabaseTestBase {
                       }
                     }
                     """;
-            String id = given()
-                    .contentType("application/json")
-                    .body(createJson)
-                    .when()
-                    .post("/customers")
-                    .then()
-                    .statusCode(201)
-                    .extract()
-                    .path("id");
+            String id = given().contentType("application/json").body(createJson).when().post("/customers").then()
+                    .statusCode(201).extract().path("id");
 
-            // Update mit falschem Datum
             String updateJson = String.format("""
                     {
                       "customer": {
@@ -468,18 +428,12 @@ public class CustomerControllerTest extends DatabaseTestBase {
                     }
                     """, id);
 
-            given()
-                    .contentType("application/json")
-                    .body(updateJson)
-                    .when()
-                    .put("/customers")
-                    .then()
-                    .statusCode(400)
-                    .body(containsString("Error while trying to update customer"));
+            given().contentType("application/json").body(updateJson).when().put("/customers").then()
+                    .statusCode(400).body(containsString("Error while trying to update customer"));
         }
 
         @Test
-        @DisplayName("missing birthDate field")
+        @DisplayName("updateCustomer - Missing birthDate field")
         void updateCustomer_missingBirthDate() {
             String createJson = """
         {
@@ -506,15 +460,14 @@ public class CustomerControllerTest extends DatabaseTestBase {
         """, id);
 
             given().contentType("application/json").body(updateJson).when().put("/customers")
-                    .then().log().ifStatusCodeIsEqualTo(400).statusCode(200);
+                    .then().statusCode(200);
 
 
         }
 
         @Test
-        @DisplayName("birthDate explicitly null")
+        @DisplayName("updateCustomer - BirthDate explicitly null")
         void updateCustomer_birthDateExplicitlyNull() {
-            // Erst Kunden anlegen
             String createJson = """
                     {
                       "customer": {
@@ -528,7 +481,6 @@ public class CustomerControllerTest extends DatabaseTestBase {
             String id = given().contentType("application/json").body(createJson).when().post("/customers")
                     .then().statusCode(201).extract().path("id");
 
-            // Update mit birthDate=null
             String updateJson = String.format("""
                     {
                       "customer": {
@@ -551,7 +503,7 @@ public class CustomerControllerTest extends DatabaseTestBase {
     @DisplayName("Tests for readAllCustomers")
     class readAllCustomers{
         @Test
-        @DisplayName("successful")
+        @DisplayName("readAllCustomers - Successful")
         void readAllCustomers_successful(){
             String createJson = """
                     {
@@ -564,21 +516,21 @@ public class CustomerControllerTest extends DatabaseTestBase {
                     }
                     """;
             given().contentType("application/json").body(createJson).when().post("/customers")
-                    .then().log().ifStatusCodeIsEqualTo(400).statusCode(201).extract().path("id");
+                    .then().statusCode(201).extract().path("id");
 
             given().when().get("/customers")
                     .then().statusCode(200).body("customers.size()", equalTo(1));
         }
 
         @Test
-        @DisplayName("empty")
+        @DisplayName("readAllCustomers - Empty")
         void readAllCustomers_empty(){
             given().when().get("/customers")
                     .then().statusCode(200).body("customers.size()", equalTo(0));
         }
 
         @Test
-        @DisplayName("customer with null birthDate")
+        @DisplayName("readAllCustomers - Customer with null birthDate")
         void readAllCustomers_customerWithNullBirthDate() {
             String jsonBody = """
                     {
@@ -593,9 +545,7 @@ public class CustomerControllerTest extends DatabaseTestBase {
             given().contentType("application/json").body(jsonBody).when().post("/customers")
                     .then().statusCode(201);
 
-            given().when().get("/customers")
-                    .then().statusCode(200)
-                    .body("customers.size()", equalTo(1))
+            given().when().get("/customers").then().statusCode(200).body("customers.size()", equalTo(1))
                     .body("customers[0].birthDate", nullValue());
         }
 
@@ -605,7 +555,7 @@ public class CustomerControllerTest extends DatabaseTestBase {
     @DisplayName("Tests for readCustomer")
     class readCustomer{
         @Test
-        @DisplayName("successful")
+        @DisplayName("readCustomer - Successful")
         void readCustomer_successful(){
             String createJson = """
                     {
@@ -619,7 +569,7 @@ public class CustomerControllerTest extends DatabaseTestBase {
                     """;
 
             String id = given().contentType("application/json").body(createJson).when().post("/customers")
-                    .then().log().ifStatusCodeIsEqualTo(400).statusCode(201).extract().path("id");
+                    .then().statusCode(201).extract().path("id");
 
             given().when().get("/customers/" + id).then().statusCode(200).body("customer.id", equalTo(id));
 
@@ -628,20 +578,20 @@ public class CustomerControllerTest extends DatabaseTestBase {
         }
 
         @Test
-        @DisplayName("invalid Id")
+        @DisplayName("readCustomer - Invalid Id")
         void readCustomer_invalidId(){
-            given().when().get("/customers/uh9asdfuhadf").then().statusCode(500);
+            given().when().get("/customers/uh9asdfuhadf").then().statusCode(400);
         }
 
         @Test
-        @DisplayName("missing Customer Object")
+        @DisplayName("readCustomer - Customer not found")
         void readCustomer_customerNotFound(){
             given().when().get("/customers/00000000-0000-0000-0000-000000000000")
                     .then().statusCode(404).body(equalTo("Customer not found"));
         }
 
         @Test
-        @DisplayName("customer with null birthDate")
+        @DisplayName("readCustomer - Customer with null birthDate")
         void readCustomer_customerWithNullBirthDate() {
             String createJson = """
                     {
@@ -657,23 +607,18 @@ public class CustomerControllerTest extends DatabaseTestBase {
             String id = given().contentType("application/json").body(createJson).when().post("/customers")
                     .then().statusCode(201).extract().path("id");
 
-            given().when().get("/customers/" + id)
-                    .then().statusCode(200)
-                    .body("customer.id", equalTo(id))
+            given().when().get("/customers/" + id).then().statusCode(200).body("customer.id", equalTo(id))
                     .body("customer.birthDate", nullValue());
         }
 
     }
 
-    //TODO: DELETE CUSTOMER ÜBERARBEITEN UND TESTEN!
-
     @Nested
     @DisplayName("Tests for deleteCustomer")
     class DeleteCustomer {
         @Test
-        @DisplayName("Delete existing customer with readings via REST")
+        @DisplayName("deleteCustomer - Delete existing customer with readings")
         void deleteCustomerWithReadings() throws SQLException {
-            // 1. Kunde anlegen
             Customer customer = new Customer();
             customer.setId(UUID.fromString("22222222-2222-2222-2222-222222222222"));
             customer.setFirstName("Max");
@@ -682,7 +627,6 @@ public class CustomerControllerTest extends DatabaseTestBase {
             customer.setBirthDate(LocalDate.of(1990, 1, 1));
             new CustomerDao(connection).createCustomer(customer);
 
-            // 2. Ablesung für den Kunden anlegen
             Reading reading = new Reading();
             reading.setId(UUID.fromString("33333333-3333-3333-3333-333333333333"));
             reading.setCustomer(customer);
@@ -694,12 +638,7 @@ public class CustomerControllerTest extends DatabaseTestBase {
             reading.setComment("Test Reading");
             new ReadingDao(connection).createReading(reading, new CustomerDao(connection));
 
-            // 3. DELETE-Request ausführen
-            given()
-                    .when()
-                    .delete("/customers/22222222-2222-2222-2222-222222222222")
-                    .then()
-                    .statusCode(200)
+            given().when().delete("/customers/22222222-2222-2222-2222-222222222222").then().statusCode(200)
                     .body("customer.uuid", equalTo("22222222-2222-2222-2222-222222222222"))
                     .body("customer.firstName", equalTo("Max"))
                     .body("readings[0].uuid", equalTo("33333333-3333-3333-3333-333333333333"))
@@ -710,34 +649,74 @@ public class CustomerControllerTest extends DatabaseTestBase {
                     .body("readings[0].substitute", equalTo(false))
                     .body("readings[0].comment", equalTo("Test Reading"));
 
-            // 4. Optional: Prüfen, dass der Kunde wirklich gelöscht wurde
             List<Customer> remainingCustomers = new CustomerDao(connection).readAllCustomers();
             Assertions.assertTrue(remainingCustomers.isEmpty(), "Customer should be deleted");
 
-            // 5. Optional: Prüfen, dass die Ablesung noch existiert und customer = null
             List<Reading> remainingReadings = new ReadingDao(connection).readAllReadings(new CustomerDao(connection));
             Assertions.assertEquals(1, remainingReadings.size());
             Assertions.assertNull(remainingReadings.get(0).getCustomer(), "Reading.customer should be null");
         }
 
+        @Test
+        @DisplayName("deleteCustomer - Delete customer with multiple readings")
+        void deleteCustomerWithMultipleReadings() throws SQLException {
+            Customer customer = new Customer();
+            customer.setId(UUID.fromString("44444444-4444-4444-4444-444444444444"));
+            customer.setFirstName("Anna");
+            customer.setLastName("Musterfrau");
+            customer.setGender(Customer.Gender.W);
+            customer.setBirthDate(LocalDate.of(1995, 6, 15));
+            new CustomerDao(connection).createCustomer(customer);
 
+            Reading reading1 = new Reading();
+            reading1.setId(UUID.fromString("55555555-5555-5555-5555-555555555555"));
+            reading1.setCustomer(customer);
+            reading1.setDateOfReading(LocalDate.of(2025, 8, 25));
+            reading1.setMeterId("Meter-A");
+            reading1.setMeterCount(50.0);
+            reading1.setSubstitute(false);
+            reading1.setKindOfMeter(Reading.KindOfMeter.WASSER);
+
+            Reading reading2 = new Reading();
+            reading2.setId(UUID.fromString("66666666-6666-6666-6666-666666666666"));
+            reading2.setCustomer(customer);
+            reading2.setDateOfReading(LocalDate.of(2025, 8, 26));
+            reading2.setMeterId("Meter-B");
+            reading2.setMeterCount(75.5);
+            reading2.setSubstitute(true);
+            reading2.setKindOfMeter(Reading.KindOfMeter.STROM);
+
+            ReadingDao readingDao = new ReadingDao(connection);
+            CustomerDao customerDao = new CustomerDao(connection);
+
+            readingDao.createReading(reading1, customerDao);
+            readingDao.createReading(reading2, customerDao);
+
+            given().when().delete("/customers/44444444-4444-4444-4444-444444444444").then().statusCode(200)
+                    .body("customer.uuid", equalTo("44444444-4444-4444-4444-444444444444"))
+                    .body("readings", hasSize(2)).body("readings[0].customer", nullValue())
+                    .body("readings[1].customer", nullValue());
+
+            Assertions.assertTrue(customerDao.readAllCustomers().stream()
+                    .noneMatch(c -> c.getId().equals(customer.getId())));
+
+            List<Reading> readings = readingDao.readAllReadings(customerDao);
+            Assertions.assertEquals(2, readings.size());
+            Assertions.assertTrue(readings.stream().allMatch(r -> r.getCustomer() == null));
+        }
 
 
         @Test
-        @DisplayName("Delete non-existing customer")
+        @DisplayName("deleteCustomer - Delete non-existing customer")
         void deleteNonExistingCustomer() {
             UUID nonExistingId = UUID.randomUUID();
-            given()
-                    .when().delete("/customers/" + nonExistingId)
-                    .then()
-                    .statusCode(404)
+            given().when().delete("/customers/" + nonExistingId).then().statusCode(404)
                     .body(containsString("Customer not found"));
         }
 
         @Test
-        @DisplayName("Delete customer without readings")
+        @DisplayName("deleteCustomer - Delete customer without readings")
         void deleteCustomerWithoutReadings() {
-            // Neuen Kunden ohne Ablesung erstellen
             String customerJson = """
                     {
                       "customer": {
@@ -749,37 +728,21 @@ public class CustomerControllerTest extends DatabaseTestBase {
                     """;
 
             UUID idNoReading = UUID.fromString(
-                    given().contentType("application/json").body(customerJson)
-                            .when().post("/customers")
-                            .then().statusCode(201)
-                            .extract().path("id")
+                    given().contentType("application/json").body(customerJson).when().post("/customers")
+                            .then().statusCode(201).extract().path("id")
             );
 
-            // DELETE: Methode löscht den Kunden und liefert 200 mit leerem readings-Array
-            given()
-                    .when().delete("/customers/" + idNoReading)
-                    .then()
-                    .statusCode(200)
-                    .body("customer.uuid", equalTo(idNoReading.toString()))
-                    .body("readings", hasSize(0));
+            given().when().delete("/customers/" + idNoReading).then().statusCode(200)
+                    .body("customer.uuid", equalTo(idNoReading.toString())).body("readings", hasSize(0));
 
-            // Prüfen, dass Kunde nicht mehr existiert (nach dem Löschen)
-            given().when().get("/customers/" + idNoReading)
-                    .then().statusCode(404);
+            given().when().get("/customers/" + idNoReading).then().statusCode(404);
         }
 
 
         @Test
-        @DisplayName("Delete with invalid UUID format")
+        @DisplayName("deleteCustomer - Delete with invalid UUID format")
         void deleteInvalidUUID() {
-            given()
-                    .when().delete("/customers/invalid-uuid")
-                    .then()
-                    .statusCode(400);
+            given().when().delete("/customers/invalid-uuid").then().statusCode(400);
         }
     }
-
-
-
-
 }
