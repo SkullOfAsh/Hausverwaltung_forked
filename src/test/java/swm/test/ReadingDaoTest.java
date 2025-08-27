@@ -64,6 +64,11 @@ public class ReadingDaoTest extends DatabaseTestBase {
         void createReadingTest_success() throws SQLException {
             Customer customer = new Customer();
             customer.setId(UUID.randomUUID());
+            customer.setFirstName("Falk");
+            customer.setLastName("Penzkirschner");
+            customer.setGender(Customer.Gender.M);
+            customerDao.createCustomer(customer);
+
             Reading reading = new Reading();
             reading.setCustomer(customer);
             reading.setDateOfReading(LocalDate.now());
@@ -89,6 +94,11 @@ public class ReadingDaoTest extends DatabaseTestBase {
         void readReadingTest_found() throws SQLException {
             Customer customer = new Customer();
             customer.setId(UUID.randomUUID());
+            customer.setFirstName("Falk");
+            customer.setLastName("Penzkirschner");
+            customer.setGender(Customer.Gender.M);
+            customerDao.createCustomer(customer);
+
             Reading reading = new Reading();
             reading.setCustomer(customer);
             reading.setDateOfReading(LocalDate.now());
@@ -120,6 +130,11 @@ public class ReadingDaoTest extends DatabaseTestBase {
         void readAllReadingsTest_found() throws SQLException {
             Customer customer = new Customer();
             customer.setId(UUID.randomUUID());
+            customer.setFirstName("Falk");
+            customer.setLastName("Penzkirschner");
+            customer.setGender(Customer.Gender.M);
+            customerDao.createCustomer(customer);
+
             Reading reading = new Reading();
             reading.setCustomer(customer);
             reading.setDateOfReading(LocalDate.now());
@@ -151,6 +166,11 @@ public class ReadingDaoTest extends DatabaseTestBase {
         void updateReadingTest_success() throws SQLException {
             Customer customer = new Customer();
             customer.setId(UUID.randomUUID());
+            customer.setFirstName("Falk");
+            customer.setLastName("Penzkirschner");
+            customer.setGender(Customer.Gender.M);
+            customerDao.createCustomer(customer);
+
             Reading reading = new Reading();
             reading.setCustomer(customer);
             reading.setDateOfReading(LocalDate.now());
@@ -168,9 +188,13 @@ public class ReadingDaoTest extends DatabaseTestBase {
 
         @Test
         @DisplayName("updateReading – Reading not existing")
-        void updateReadingTest_notFound() {
+        void updateReadingTest_notFound() throws SQLException {
             Customer customer = new Customer();
             customer.setId(UUID.randomUUID());
+            customer.setFirstName("Falk");
+            customer.setLastName("Penzkirschner");
+            customer.setGender(Customer.Gender.M);
+            customerDao.createCustomer(customer);
             Reading reading = new Reading();
             reading.setCustomer(customer);
             reading.setDateOfReading(LocalDate.now());
@@ -194,6 +218,11 @@ public class ReadingDaoTest extends DatabaseTestBase {
         void deleteReadingTest_success() throws SQLException {
             Customer customer = new Customer();
             customer.setId(UUID.randomUUID());
+            customer.setFirstName("Falk");
+            customer.setLastName("Penzkirschner");
+            customer.setGender(Customer.Gender.M);
+            customerDao.createCustomer(customer);
+
             Reading reading = new Reading();
             reading.setCustomer(customer);
             reading.setDateOfReading(LocalDate.now());

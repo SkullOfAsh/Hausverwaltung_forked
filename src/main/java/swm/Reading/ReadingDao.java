@@ -182,11 +182,7 @@ public class ReadingDao {
         meter_count = ?, meter_id = ?, comment = ?, substitute = ? WHERE id = ?
     """;
         try (PreparedStatement pst = connection.prepareStatement(sql)) {
-            if (reading.getCustomer() != null) {
-                pst.setObject(1, reading.getCustomer().getId());
-            } else {
-                pst.setObject(1, null);
-            }
+            pst.setObject(1, reading.getCustomer() != null ? reading.getCustomer().getId() : null);
             pst.setObject(2, reading.getDateOfReading());
             pst.setString(3, reading.getKindOfMeter().toString());
             pst.setDouble(4, reading.getMeterCount());
@@ -194,12 +190,18 @@ public class ReadingDao {
             pst.setString(6, reading.getComment());
             pst.setBoolean(7, reading.getSubstitute());
             pst.setObject(8, uuid);
-            pst.executeUpdate();
+
+            int affectedRows = pst.executeUpdate();
+            if (affectedRows == 0) {
+                throw new SQLException("Reading not found: " + uuid);
+            }
+
             return this.readReading(uuid, customerDao);
         } catch (Exception e) {
             throw new SQLException(e);
         }
     }
+
 
 
     public void deleteReading(UUID id) throws SQLException {
