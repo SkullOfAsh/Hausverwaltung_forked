@@ -1,4 +1,4 @@
-CREATE TABLE `customer` (
+CREATE TABLE IF NOT EXISTS `customer` (
   `id` uuid NOT NULL,
   `first_name` varchar(100) NOT NULL,
   `last_name` varchar(100) NOT NULL,
@@ -7,7 +7,7 @@ CREATE TABLE `customer` (
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
-CREATE TABLE `reading` (
+CREATE TABLE IF NOT EXISTS `reading` (
   `id` uuid NOT NULL,
   `real_id` int(11) NOT NULL AUTO_INCREMENT,
   `customer_id` uuid DEFAULT NULL,
