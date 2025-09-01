@@ -1,12 +1,26 @@
 <script setup>
 import {ref, onMounted} from 'vue';
-import {getCustomers} from "../api/customerApi.js";
+import {getCustomers, createCustomer, deleteCustomer} from "../api/customerApi.js";
 
 const customers = ref([]);
 const loading = ref(true);
 const error = ref(null);
+const showEditWindow = ref(false);
+const customerToEdit = ref(null);
+
+const newCustomer = ref({
+    firstName: '',
+    lastName: '',
+    gender: '',
+    birthDate: ''
+});
+
 
 onMounted(async () => {
+    await loadCustomers();
+});
+
+async function loadCustomers(){
     try {
         const response = await getCustomers();
         customers.value = response.customers;
@@ -15,12 +29,68 @@ onMounted(async () => {
     } finally {
         loading.value = false;
     }
-});
+}
+
+async function addCustomer(){
+    try{
+        const CustomerData={
+            firstName: newCustomer.value.firstName,
+            lastName: newCustomer.value.lastName,
+            gender: newCustomer.value.gender,
+            birthDate: newCustomer.value.birthDate || null
+        }
+
+        const createdCustomer = await createCustomer(CustomerData);
+        customers.value.push(createdCustomer);
+        newCustomer.value = { firstName: '', lastName: '', gender: '', birthDate: '' };
+        //solving date problem: 2025-09-02 instead of [2025, 09, 02]
+        await loadCustomers();
+    }catch(e){
+        error.value = 'Error while trying to add new customer' + e.message
+    }
+}
+
+async function openEditWindow(){
+    try{
+        showEditWindow.value = true;
+    }catch(e){
+        error.value = 'Error while trying to edit customer' + e.message
+    }
+}
+
+async function editCustomer(id){
+    try{
+
+        await loadCustomers();
+    }catch(e){
+        error.value = 'Error while trying to edit customer' + e.message
+    }
+}
+
+async function removeCustomer(id){
+    try{
+        await deleteCustomer(id);
+        await loadCustomers();
+    }catch(e){
+        error.value = 'Error while trying to delete customer' + e.message
+    }
+}
+
 </script>
 
 <template>
     <div class="p-6 max-w-6xl mx-auto">
         <h1 class="text-2xl font-bold mb-6">Customer Overview</h1>
+
+
+
+        <form @submit.prevent="addCustomer" class="mb-6 flex flex-wrap gap-4">
+            <input v-model="newCustomer.firstName" placeholder="First Name" />
+            <input v-model="newCustomer.lastName" placeholder="Last Name" />
+            <input v-model="newCustomer.gender" placeholder="Gender(W/M/D/U)" />
+            <input v-model="newCustomer.birthDate" type="date" placeholder="Birthdate" />
+            <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded" style="cursor: pointer;">Add</button>
+        </form>
 
         <div v-if="loading" class="text-gray-500">
             <div class="flex justify-center items-center h-screen">
@@ -51,6 +121,13 @@ onMounted(async () => {
                 <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                     Birthdate
                 </th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    EDIT
+                </th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Delete
+                </th>
+
             </tr>
             </thead>
             <tbody class="bg-white divide-y divide-gray-200">
@@ -65,8 +142,18 @@ onMounted(async () => {
                 <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{{ customer.lastName }}</td>
                 <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{{ customer.gender }}</td>
                 <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{{ customer.birthDate }}</td>
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                    <button @click="showEditWindow = true" class="text-blue-600 hover:underline" style="cursor: pointer;">EDIT</button>
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                    <button @click="removeCustomer(customer.id)" class="text-red-600 hover:underline" style="cursor: pointer;">DELETE</button>
+                </td>
             </tr>
             </tbody>
         </table>
+    </div>
+
+    <div v-if="showEditWindow" class="p-6 max-w-6xl mx-auto">
+        <h1>Test</h1>
     </div>
 </template>

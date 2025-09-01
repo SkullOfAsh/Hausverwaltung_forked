@@ -27,7 +27,9 @@ export const getCustomerById = async (id) => {
 };
 export const createCustomer = async (customerData) => {
     try {
-        const response = await api.post("/customers", customerData);
+    //wrapper since customer.json needs "required": ["customer"] -> API looks for it
+        const wrapper = { customer: customerData };
+        const response = await api.post("/customers", wrapper);
         return response.data;
     } catch (error) {
         console.error("Error creating customer:", error);
