@@ -123,6 +123,21 @@ public class CustomerController {
                 return;
             }
 
+            if (!customerJson.has("firstName") || customerJson.getString("firstName").isBlank()) {
+                ctx.status(400).result("Invalid customer object -> firstName is required");
+                return;
+            }
+
+            if (!customerJson.has("lastName") || customerJson.getString("lastName").isBlank()) {
+                ctx.status(400).result("Invalid customer object -> lastName is required");
+                return;
+            }
+
+            if (!customerJson.has("gender") || customerJson.getString("gender").isBlank()) {
+                ctx.status(400).result("Invalid customer object -> gender is required");
+                return;
+            }
+
             UUID id = UUID.fromString(customerJson.getString("id"));
 
             Customer customerExist = customerDao.readCustomer(id);
@@ -138,7 +153,7 @@ public class CustomerController {
                 ctx.status(400).result("Invalid customer object -> invalid gender");
                 return;
             }
-            if (customerJson.has("birthDate") && !customerJson.isNull("birthDate")) {
+            if (customerJson.has("birthDate") && !customerJson.isNull("birthDate") && !customerJson.getString("birthDate").isBlank()) {
                 updatedCustomer.setBirthDate(LocalDate.parse(customerJson.getString("birthDate")));
             }
 
