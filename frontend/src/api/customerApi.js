@@ -36,12 +36,13 @@ export const createCustomer = async (customerData) => {
         throw error;
     }
 }
-export const updateCustomer = async (id, customerData) => {
+export const updateCustomer = async (customerData) => {
     try {
-        const response = await api.put(`/customers/${id}`, customerData);
+        const wrapper = { customer: customerData };
+        const response = await api.put("/customers", wrapper);
         return response.data;
     } catch (error) {
-        console.error(`Error updating customer with ID ${id}:`, error);
+        console.error(`Error updating customer with ID ${customerData.id}:`, error);
         throw error;
     }
 }
