@@ -39,20 +39,31 @@ async function loadCustomers(){
     }
 }
 
+function checkGender(gender) {
+    if (!["M","W","U","D"].includes(gender)) {
+        alert("Gender has to be M, W, U or D");
+        return false;
+    }
+    return true;
+}
+
 async function addCustomer(){
     try{
-        const CustomerData={
-            firstName: newCustomer.value.firstName,
-            lastName: newCustomer.value.lastName,
-            gender: newCustomer.value.gender,
-            birthDate: newCustomer.value.birthDate || null
-        }
+        if(checkGender(newCustomer.value.gender)){
+            const CustomerData={
+                firstName: newCustomer.value.firstName,
+                lastName: newCustomer.value.lastName,
+                gender: newCustomer.value.gender,
+                birthDate: newCustomer.value.birthDate || null
+            }
 
-        const createdCustomer = await createCustomer(CustomerData);
-        customers.value.push(createdCustomer);
-        newCustomer.value = { firstName: '', lastName: '', gender: '', birthDate: '' };
-        //solving date problem: 2025-09-02 instead of [2025, 09, 02]-->
-        await loadCustomers();
+            const createdCustomer = await createCustomer(CustomerData);
+            customers.value.push(createdCustomer);
+            newCustomer.value = { firstName: '', lastName: '', gender: '', birthDate: '' };
+            //solving date problem: 2025-09-02 instead of [2025, 09, 02]-->
+            await loadCustomers();
+        }
+        return;
     }catch(e){
         error.value = 'Error while trying to add new customer: ' + e.message
     }
@@ -70,15 +81,20 @@ async function openEditWindow(customer){
 
 async function saveUpdatedCustomer(){
     try{
-        console.log("Updating customer ID:", customerToEdit.value.id);
-        const customerWithId = {
-            ...editCustomerData.value,
-            id: customerToEdit.value.id
-        };
+        if(checkGender(editCustomerData.value.gender)){
+            console.log("Updating customer ID:", customerToEdit.value.id);
+            const customerWithId = {
+                //taking data of update-formular (... = Spread Syntax)
+                ...editCustomerData.value,
+                //taking id of customerToEdit since I can't take it from the formular
+                id: customerToEdit.value.id
+            };
 
-        await updateCustomer(customerWithId);
-        showEditWindow.value = false;
-        await loadCustomers();
+            await updateCustomer(customerWithId);
+            showEditWindow.value = false;
+            await loadCustomers();
+        }
+        return;
     }catch(e){
         error.value = 'Error while trying to edit customer: ' + e.message
     }
@@ -102,9 +118,10 @@ async function removeCustomer(id){
 
 
         <form @submit.prevent="addCustomer" class="mb-6 flex flex-wrap gap-4">
-            <input v-model="newCustomer.firstName" placeholder="First Name" />
-            <input v-model="newCustomer.lastName" placeholder="Last Name" />
-            <input v-model="newCustomer.gender" placeholder="Gender(W/M/D/U)" />
+            <input v-model="newCustomer.firstName" placeholder="First Name" required/>
+            <input v-model="newCustomer.lastName" placeholder="Last Name" required/>
+            <input v-model="newCustomer.gender" @input="newCustomer.gender = newCustomer.gender.toUpperCase()"
+            placeholder="Gender(W/M/D/U)" maxlength="1" required/>
             <input v-model="newCustomer.birthDate" type="date" placeholder="Birthdate" />
             <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded" style="cursor: pointer;">Add</button>
         </form>
@@ -176,25 +193,22 @@ async function removeCustomer(id){
         style="background-color: rgba(0, 0, 0, 0.3);">
       <div class="bg-white p-6 rounded-lg shadow-lg w-96">
 
-        <input v-model="editCustomerData.firstName" placeholder="First Name" class="border rounded p-2" />
-        <input v-model="editCustomerData.lastName" placeholder="Last Name" class="border rounded p-2" />
-        <input v-model="editCustomerData.gender" placeholder="Gender(W/M/D/U)" class="border rounded p-2" />
+        <form @submit.prevent="saveUpdatedCustomer" class="mb-6">
+        <input v-model="editCustomerData.firstName" placeholder="First Name" class="border rounded p-2" required/>
+        <input v-model="editCustomerData.lastName" placeholder="Last Name" class="border rounded p-2" required/>
+        <input v-model="editCustomerData.gender" @input="editCustomerData.gender = editCustomerData.gender.toUpperCase()"
+        placeholder="Gender(W/M/D/U)" class="border rounded p-2" maxlength="1" required/>
         <input v-model="editCustomerData.birthDate" type="date" placeholder="Birthdate" class="border rounded p-2" />
         <div class="flex justify-between mt-4">
           <button @click="showEditWindow = false" type="button"
                   class="bg-gray-400 text-white px-4 py-2 rounded" style="cursor: pointer;">
             Cancel
           </button>
-          <button @click="saveUpdatedCustomer" type="button"
-                  class="bg-blue-600 text-white px-4 py-2 rounded" style="cursor: pointer;">
+          <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded" style="cursor: pointer;">
             Update
           </button>
         </div>
+        </form>
       </div>
     </div>
-
-
-
-
-
 </template>
