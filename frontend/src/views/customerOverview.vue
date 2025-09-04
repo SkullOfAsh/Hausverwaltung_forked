@@ -3,6 +3,10 @@ import {ref, onMounted} from 'vue';
 import {getCustomers, createCustomer, deleteCustomer} from "../api/customerApi.js";
 import CustomerDetail from './CustomerDetail.vue';
 
+//PrimeVue Components import
+import DataTable from 'primevue/datatable';
+import Column from 'primevue/column';
+
 const customers = ref([]);
 const loading = ref(true);
 const error = ref(null);
@@ -72,11 +76,16 @@ function openDetail(customer){
     selectedCustomer.value = customer;
     showDetailWindow.value = true;
 }
+
+
 </script>
 
 <template>
 <div class="p-6 max-w-6xl mx-auto">
-    <h1 class="text-2xl font-bold mb-6">Customer Overview</h1>
+    <div class="flex justify-between items-center mb-6">
+        <h1 class="text-2xl font-bold mb-6">Customer Overview</h1>
+        <input v-model="newCustomer.firstName" placeholder="Search" class="border rounded px-3 py-2 w-64"/>
+    </div>
 
     <form @submit.prevent="addCustomer" class="mb-6 flex flex-wrap gap-4">
         <input v-model="newCustomer.lastName" placeholder="Last Name" required/>
@@ -98,35 +107,27 @@ function openDetail(customer){
     </div>
     <div v-else-if="error" class="text-red-600">{{ error }}</div>
 
-    <table v-else class="min-w-full divide-y divide-gray-200 shadow rounded-lg overflow-hidden">
-        <thead class="bg-gray-50">
-        <tr>
-            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">ID</th>
-            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Last Name</th>
-            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">First Name</th>
-            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Gender</th>
-            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Birthdate</th>
-            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">EDIT</th>
-            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Delete</th>
-        </tr>
-        </thead>
-        <tbody class="bg-white divide-y divide-gray-200">
-        <tr v-for="(customer, index) in customers" :key="customer.id"
-            :class="index % 2 === 0 ? 'bg-white' : 'bg-gray-50'" class="hover:bg-blue-50 transition-colors">
-            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{{ customer.id }}</td>
-            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{{ customer.lastName }}</td>
-            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{{ customer.firstName }}</td>
-            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{{ customer.gender }}</td>
-            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{{ customer.birthDate }}</td>
-            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                <button @click="openDetail(customer)" class="text-blue-600 hover:underline" style="cursor: pointer;">EDIT</button>
-            </td>
-            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                <button @click="removeCustomer(customer.id)" class="text-red-600 hover:underline" style="cursor: pointer;">DELETE</button>
-            </td>
-        </tr>
-        </tbody>
-    </table>
+    <DataTable v-else :value="customers" sortField="lastName" :sortOrder="1" tableStyle="min-width: 50rem">
+        <Column field="id" header="ID" sortable></Column>
+        <Column field="lastName" header="Last Name" sortable></Column>lastName
+        <Column field="firstName" header="First Name" sortable></Column>
+        <Column field="gender" header="Gender" sortable></Column>
+        <Column field="birthDate" header="Birthdate" sortable></Column>
+        <Column header="EDIT">
+            <template #body="slotProps">
+                <button @click="openDetail(slotProps.data)" class="text-blue-600 hover:underline" style="cursor: pointer;"
+                >EDIT✏️</button>
+            </template>
+        </Column>
+        <Column header="DELETE">
+            <template #body="slotProps">
+                <button @click="removeCustomer(slotProps.data.id)" class="text-red-600 hover:underline" style="cursor: pointer;"
+                >DELETE🗑️</button>
+            </template>
+        </Column>
+    </DataTable>
+
+
 </div>
 
 <CustomerDetail v-if="showDetailWindow" :customer="selectedCustomer" @close="showDetailWindow=false; loadCustomers()"/>
