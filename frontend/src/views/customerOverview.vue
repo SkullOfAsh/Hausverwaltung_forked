@@ -6,6 +6,14 @@ import CustomerDetail from './CustomerDetail.vue';
 //PrimeVue Components import
 import DataTable from 'primevue/datatable';
 import Column from 'primevue/column';
+import { FilterMatchMode } from 'primevue/api';
+import Button from 'primevue/button';
+import InputText from 'primevue/inputtext';
+import InputIcon from 'primevue/inputicon';
+import IconField from 'primevue/iconfield';
+import 'primeicons/primeicons.css';
+
+
 
 const customers = ref([]);
 const loading = ref(true);
@@ -77,6 +85,14 @@ function openDetail(customer){
     showDetailWindow.value = true;
 }
 
+const filters = ref({
+    global: { value: null, matchMode: FilterMatchMode.CONTAINS }
+});
+
+const clearFilter = () => {
+    filters.value.global.value = null;
+};
+
 
 </script>
 
@@ -84,7 +100,6 @@ function openDetail(customer){
 <div class="p-6 max-w-6xl mx-auto">
     <div class="flex justify-between items-center mb-6">
         <h1 class="text-2xl font-bold mb-6">Customer Overview</h1>
-        <input v-model="newCustomer.firstName" placeholder="Search" class="border rounded px-3 py-2 w-64"/>
     </div>
 
     <form @submit.prevent="addCustomer" class="mb-6 flex flex-wrap gap-4">
@@ -107,9 +122,23 @@ function openDetail(customer){
     </div>
     <div v-else-if="error" class="text-red-600">{{ error }}</div>
 
-    <DataTable v-else :value="customers" sortField="lastName" :sortOrder="1" tableStyle="min-width: 50rem">
+    <DataTable v-else :value="customers" sortField="lastName" :sortOrder="1" :filters="filters" tableStyle="min-width: 50rem"
+    :globalFilterFields="['id', 'lastName', 'firstName', 'gender', 'birthDate']">
+        <template #header>
+            <div class="flex justify-end gap-4">
+                <Button type="button" icon="pi pi-filter-slash" label="Clear" variant="outlined" @click="clearFilter()" />
+                <IconField>
+                    <InputIcon>
+                        <i class="pi pi-search" />
+                    </InputIcon>
+                    <InputText v-model="filters['global'].value" placeholder="Search" />
+                </IconField>
+            </div>
+        </template>
+        <template #empty> No customers found. </template>
+        <template #loading> Loading customers data. Please wait. </template>
         <Column field="id" header="ID" sortable></Column>
-        <Column field="lastName" header="Last Name" sortable></Column>lastName
+        <Column field="lastName" header="Last Name" sortable></Column>
         <Column field="firstName" header="First Name" sortable></Column>
         <Column field="gender" header="Gender" sortable></Column>
         <Column field="birthDate" header="Birthdate" sortable></Column>
