@@ -37,9 +37,9 @@ public class ReadingDao {
         }
 
         String sql = """
-        INSERT INTO reading (id, customer_id, date_of_reading, date_of_entry, kind_of_meter, meter_count, meter_id, comment, substitute)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-    """;
+                    INSERT INTO reading (id, customer_id, date_of_reading, date_of_entry, kind_of_meter, meter_count, meter_id, comment, substitute)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """;
         try (PreparedStatement pst = connection.prepareStatement(sql)) {
             pst.setObject(1, readingUuid); // hier neue UUID oder vom Test
             pst.setObject(2, reading.getCustomer().getId() == null && newCustomer ? customerUuid : reading.getCustomer().getId());
@@ -77,7 +77,12 @@ public class ReadingDao {
                 reading.setMeterId(rs.getString("meter_id"));
                 reading.setCustomer(customer); // jetzt null-sicher
                 reading.setSubstitute(rs.getBoolean("substitute"));
-                reading.setKindOfMeter(Reading.KindOfMeter.valueOf(rs.getString("kind_of_meter")));
+                String kindOfMeterStr = rs.getString("kind_of_meter");
+                reading.setKindOfMeter(
+                        kindOfMeterStr != null && !kindOfMeterStr.isEmpty()
+                                ? Reading.KindOfMeter.valueOf(kindOfMeterStr)
+                                : null
+                );
                 return reading;
             }
         } catch (Exception e) {
@@ -107,7 +112,12 @@ public class ReadingDao {
                 reading.setMeterId(rs.getString("meter_id"));
                 reading.setCustomer(customer);
                 reading.setSubstitute(rs.getBoolean("substitute"));
-                reading.setKindOfMeter(Reading.KindOfMeter.valueOf(rs.getString("kind_of_meter")));
+                String kindOfMeterStr = rs.getString("kind_of_meter");
+                reading.setKindOfMeter(
+                        kindOfMeterStr != null && !kindOfMeterStr.isEmpty()
+                                ? Reading.KindOfMeter.valueOf(kindOfMeterStr)
+                                : null
+                );
                 readings.add(reading);
 
 
@@ -133,11 +143,14 @@ public class ReadingDao {
     }
 
     public List<Reading> getFilteredReadings(CustomerDao customerDao, UUID customerId, LocalDate startDate, LocalDate endDate, String kindOfMeter) throws SQLException {
-        StringBuilder sqlBaseQuery = new StringBuilder("SELECT * FROM reading WHERE customer_id = ?");
+        StringBuilder sqlBaseQuery = new StringBuilder("SELECT * FROM reading WHERE 1=1");
         List<Reading> readings = new ArrayList<>();
         List<Object> params = new ArrayList<>();
-        params.add(customerId);
 
+        if (customerId != null) {
+            sqlBaseQuery.append(" AND customer_id = ?");
+            params.add(customerId);
+        }
         if (startDate != null) {
             sqlBaseQuery.append(" AND date_of_reading >= ?");
             params.add(Date.valueOf(startDate));
@@ -157,8 +170,12 @@ public class ReadingDao {
             }
             ResultSet rs = pst.executeQuery();
             while (rs.next()) {
-                UUID customerUuid = UUID.fromString(rs.getString("customer_id"));
-                Customer customer = customerDao.readCustomer(customerUuid);
+                String customerIdStr = rs.getString("customer_id");
+                Customer customer = null;
+                if (customerIdStr != null && !customerIdStr.isEmpty()) {
+                    UUID customerUuid = UUID.fromString(customerIdStr);
+                    customer = customerDao.readCustomer(customerUuid);
+                }
                 Reading reading = new Reading();
                 reading.setId(UUID.fromString(rs.getString("id")));
                 reading.setComment(rs.getString("comment"));
@@ -167,7 +184,12 @@ public class ReadingDao {
                 reading.setMeterId(rs.getString("meter_id"));
                 reading.setCustomer(customer);
                 reading.setSubstitute(rs.getBoolean("substitute"));
-                reading.setKindOfMeter(Reading.KindOfMeter.valueOf(rs.getString("kind_of_meter")));
+                String kindOfMeterStr = rs.getString("kind_of_meter");
+                reading.setKindOfMeter(
+                        kindOfMeterStr != null && !kindOfMeterStr.isEmpty()
+                                ? Reading.KindOfMeter.valueOf(kindOfMeterStr)
+                                : null
+                );
                 readings.add(reading);
             }
         } catch (Exception e) {
@@ -178,9 +200,9 @@ public class ReadingDao {
 
     public Reading updateReading(UUID uuid, Reading reading, CustomerDao customerDao) throws SQLException {
         String sql = """
-        UPDATE reading SET customer_id = ?, date_of_reading = ?, kind_of_meter = ?, 
-        meter_count = ?, meter_id = ?, comment = ?, substitute = ? WHERE id = ?
-    """;
+                    UPDATE reading SET customer_id = ?, date_of_reading = ?, kind_of_meter = ?, 
+                    meter_count = ?, meter_id = ?, comment = ?, substitute = ? WHERE id = ?
+                """;
         try (PreparedStatement pst = connection.prepareStatement(sql)) {
             pst.setObject(1, reading.getCustomer() != null ? reading.getCustomer().getId() : null);
             pst.setObject(2, reading.getDateOfReading());
@@ -201,7 +223,6 @@ public class ReadingDao {
             throw new SQLException(e);
         }
     }
-
 
 
     public void deleteReading(UUID id) throws SQLException {

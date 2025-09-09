@@ -42,7 +42,8 @@ export const getReadingById = async (id) => {
 }
 export const createReading = async (readingData) => {
     try {
-        const response = await api.post("/readings", readingData);
+        const wrapper = {reading: readingData};
+        const response = await api.post("/readings", wrapper);
         return response.data;
     } catch (error) {
         console.error("Error creating reading:", error);

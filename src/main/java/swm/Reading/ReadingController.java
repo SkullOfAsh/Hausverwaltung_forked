@@ -82,17 +82,15 @@ public class ReadingController {
     }
 
     private void getReadingsByFilters(Context ctx) throws SQLException {
-        UUID customerId;
+        UUID customerId = null;
         String customerParam = ctx.queryParam("customer");
-        if (customerParam == null || customerParam.isEmpty()) {
-            ctx.status(400).json(new JSONObject().put("error", "Missing customer UUID"));
-            return;
-        }
-        try {
-            customerId = UUID.fromString(customerParam);
-        } catch (IllegalArgumentException e) {
-            ctx.status(400).json(new JSONObject().put("error", "Invalid customer UUID format"));
-            return;
+        if (customerParam != null && !customerParam.isEmpty()) {
+            try {
+                customerId = UUID.fromString(customerParam);
+            } catch (IllegalArgumentException e) {
+                ctx.status(400).json(new JSONObject().put("error", "Invalid customer UUID format"));
+                return;
+            }
         }
 
         LocalDate startDate;

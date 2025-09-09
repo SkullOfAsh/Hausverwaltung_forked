@@ -1,31 +1,31 @@
 import axios from "axios";
 
 const api = axios.create({
-  baseURL: "http://localhost:8080",
+    baseURL: "http://localhost:8080",
 });
 
 export const getCustomers = async () => {
-  try {
-    const response = await api.get("/customers");
-    return response.data;
-  } catch (error) {
-    console.error("Error fetching customers:", error);
-    throw error;
-  }
+    try {
+        const response = await api.get("/customers");
+        return response.data;
+    } catch (error) {
+        console.error("Error fetching customers:", error);
+        throw error;
+    }
 };
 export const getCustomerById = async (id) => {
-  try {
-    const response = await api.get(`/customers/${id}`);
-    return response.data;
-  } catch (error) {
-    console.error(`Error fetching customer with ID ${id}:`, error);
-    throw error;
-  }
+    try {
+        const response = await api.get(`/customers/${id}`);
+        return response.data;
+    } catch (error) {
+        console.error(`Error fetching customer with ID ${id}:`, error);
+        throw error;
+    }
 };
 export const createCustomer = async (customerData) => {
     try {
-    //wrapper since customer.json needs "required": ["customer"] -> API looks for it
-        const wrapper = { customer: customerData };
+        //wrapper since customer.json needs "required": ["customer"] -> API looks for it
+        const wrapper = {customer: customerData};
         const response = await api.post("/customers", wrapper);
         return response.data;
     } catch (error) {
@@ -35,7 +35,7 @@ export const createCustomer = async (customerData) => {
 }
 export const updateCustomer = async (customerData) => {
     try {
-        const wrapper = { customer: customerData };
+        const wrapper = {customer: customerData};
         const response = await api.put("/customers", wrapper);
         return response.data;
     } catch (error) {
