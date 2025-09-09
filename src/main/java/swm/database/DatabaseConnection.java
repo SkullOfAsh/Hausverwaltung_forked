@@ -43,47 +43,32 @@ public class DatabaseConnection implements IDatabaseConnection {
     @Override
     public void createAllTables() {
         try {
-            if (connection == null || connection.isClosed()) {
-                openConnection("src/main/resources/db.properties");
-            }
-            SqlUtils.executeSqlFile(connection, "sql/createAllTables.sql");
+            SqlUtils.executeSqlFile(getConnection(), "sql/createAllTables.sql");
         } catch (Exception e) {
             System.out.println("Error creating tables: " + e.getMessage());
-            //e.printStackTrace();
-            //remove // for testing reasons
         }
     }
 
     @Override
     public void removeAllTables() {
         try {
-            if (connection == null || connection.isClosed()) {
-                openConnection("src/main/resources/db.properties");
-            }
-            SqlUtils.executeSqlFile(connection, "sql/dropAllTables.sql");
+            SqlUtils.executeSqlFile(getConnection(), "sql/dropAllTables.sql");
         } catch (Exception e) {
             System.out.println("Error removing tables: " + e.getMessage());
-            //e.printStackTrace();
-            //remove // for testing reasons
         }
     }
 
     @Override
     public void truncateAllTables() {
         try {
-            if (connection == null || connection.isClosed()) {
-                openConnection("src/main/resources/db.properties");
-            }
             // Disable foreign key checks to allow truncation
-            SqlUtils.executeSqlFile(connection, "sql/foreignKeyOff.sql");
+            SqlUtils.executeSqlFile(getConnection(), "sql/foreignKeyOff.sql");
             // Truncate all tables
-            SqlUtils.executeSqlFile(connection, "sql/truncateAllTables.sql");
+            SqlUtils.executeSqlFile(getConnection(), "sql/truncateAllTables.sql");
             // Re-enable foreign key checks
-            SqlUtils.executeSqlFile(connection, "sql/foreignKeyOn.sql");
+            SqlUtils.executeSqlFile(getConnection(), "sql/foreignKeyOn.sql");
         } catch (Exception e) {
             System.out.println("Error truncating tables: " + e.getMessage());
-            //e.printStackTrace();
-            //remove // for testing reasons
         }
     }
 
