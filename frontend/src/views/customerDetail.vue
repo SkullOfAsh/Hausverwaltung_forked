@@ -29,6 +29,7 @@ async function saveUpdatedCustomer(){
         alert('Error while trying to edit customer: ' + e.message);
     }
 }
+
 </script>
 
 <template>
@@ -53,3 +54,5 @@ async function saveUpdatedCustomer(){
     </div>
 </div>
 </template>
+
+

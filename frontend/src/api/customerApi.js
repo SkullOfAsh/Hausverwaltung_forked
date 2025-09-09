@@ -2,11 +2,8 @@ import axios from "axios";
 
 const api = axios.create({
   baseURL: "http://localhost:8080",
-    headers: {
-        "Content-Type": "application/json",
-        "Access-Control-Allow-Origin": "*",
-    }
 });
+
 export const getCustomers = async () => {
   try {
     const response = await api.get("/customers");
@@ -55,3 +52,32 @@ export const deleteCustomer = async (id) => {
         throw error;
     }
 }
+
+
+export const exportCustomer = async (format) => {
+    try {
+        const response = await api.get('/customers/export', {
+            params: { format: format.toLowerCase() },
+            responseType: 'blob'
+        });
+
+        const blob = new Blob([response.data], { type: response.headers['content-type'] });
+        const url = window.URL.createObjectURL(blob);
+
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `customers.${format.toLowerCase()}`;
+        document.body.appendChild(link);
+        link.click();
+
+        document.body.removeChild(link);
+        window.URL.revokeObjectURL(url);
+    } catch (error) {
+        console.error(`Error exporting customers (${format}):`, error);
+        alert("Export failed: " + error.message);
+    }
+};
+
+
+
+

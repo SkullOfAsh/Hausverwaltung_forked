@@ -2,6 +2,7 @@
 import {ref, onMounted} from 'vue';
 import {getCustomers, createCustomer, deleteCustomer} from "../api/customerApi.js";
 import CustomerDetail from './CustomerDetail.vue';
+import CustomerExport from './CustomerExport.vue';
 
 //PrimeVue Components import
 import DataTable from 'primevue/datatable';
@@ -20,6 +21,7 @@ const loading = ref(true);
 const error = ref(null);
 const showDetailWindow = ref(false);
 const selectedCustomer = ref(null);
+const showExportWindow = ref(false);
 
 const newCustomer = ref({
     firstName: '',
@@ -80,7 +82,7 @@ async function removeCustomer(id){
     }
 }
 
-function openDetail(customer){
+function openEdit(customer){
     selectedCustomer.value = customer;
     showDetailWindow.value = true;
 }
@@ -93,11 +95,24 @@ const clearFilter = () => {
     filters.value.global.value = null;
 };
 
+function openExportWindow(){
+    showExportWindow.value = true;
+}
+
+function importCustomer(){
+
+}
+
 
 </script>
 
 <template>
 <div class="p-6 max-w-6xl mx-auto">
+    <div class="flex justify-end items-center mb-6 gap-4">
+        <Button type="button" icon="pi pi-file-import" label="Import" variant="outlined" @click="importCustomer()" />
+        <Button type="button" icon="pi pi-file-export" label="Export" variant="outlined" @click="openExportWindow()" />
+    </div>
+
     <div class="flex justify-between items-center mb-6">
         <h1 class="text-2xl font-bold mb-6">Customer Overview</h1>
     </div>
@@ -144,14 +159,14 @@ const clearFilter = () => {
         <Column field="birthDate" header="Birthdate" sortable></Column>
         <Column header="EDIT">
             <template #body="slotProps">
-                <button @click="openDetail(slotProps.data)" class="text-blue-600 hover:underline" style="cursor: pointer;"
-                >EDIT✏️</button>
+                <button @click="openEdit(slotProps.data)" class="text-blue-600 hover:underline" style="cursor: pointer;">
+                <i class="pi pi-pencil"></i></button>
             </template>
         </Column>
         <Column header="DELETE">
             <template #body="slotProps">
-                <button @click="removeCustomer(slotProps.data.id)" class="text-red-600 hover:underline" style="cursor: pointer;"
-                >DELETE🗑️</button>
+                <button @click="removeCustomer(slotProps.data.id)" class="text-red-600 hover:underline" style="cursor: pointer;">
+                <i class="pi pi-trash"></i></button>
             </template>
         </Column>
     </DataTable>
@@ -160,4 +175,5 @@ const clearFilter = () => {
 </div>
 
 <CustomerDetail v-if="showDetailWindow" :customer="selectedCustomer" @close="showDetailWindow=false; loadCustomers()"/>
+<CustomerExport v-if="showExportWindow" @close="showExportWindow=false;"/>
 </template>
