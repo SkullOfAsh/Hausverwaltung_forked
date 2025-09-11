@@ -3,6 +3,7 @@ package swm.server;
 import io.javalin.Javalin;
 import swm.Reading.ReadingController;
 import swm.customer.CustomerController;
+import swm.customer.ImportExportRest;
 import swm.database.DatabaseConnection;
 import swm.database.IDatabaseConnection;
 
@@ -14,10 +15,13 @@ public class Server {
         startServer("http://localhost:8080/");
     }
 
+    //TODO: dark & whitemode
+    //TODO: import Schnittstelle SICHERSTELLEN DASS KLAPPT WENN UUID BEREITS VORHANDEN!!
     public static void startServer(String url) throws SQLException {
         IDatabaseConnection dbConnection = new DatabaseConnection();
         dbConnection.openConnection("src/main/resources/db.properties");
 
+        ImportExportRest importExportRest = new ImportExportRest(dbConnection);
         CustomerController customerController = new CustomerController(dbConnection);
         ReadingController readingController = new ReadingController(dbConnection);
 
@@ -31,6 +35,7 @@ public class Server {
         System.out.println("Start server");
         System.out.println(url);
 
+        importExportRest.registerRoutes(app);
         customerController.registerRoutes(app);
         readingController.registerRoutes(app);
 

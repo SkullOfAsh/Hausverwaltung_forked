@@ -1,14 +1,24 @@
 package swm.customer;
 
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.MappingIterator;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
+import com.fasterxml.jackson.databind.module.SimpleModule;
 import com.fasterxml.jackson.dataformat.csv.CsvMapper;
+import com.fasterxml.jackson.dataformat.csv.CsvSchema;
 import com.fasterxml.jackson.dataformat.xml.XmlMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import com.fasterxml.jackson.datatype.jsr310.deser.LocalDateDeserializer;
+import com.fasterxml.jackson.datatype.jsr310.ser.LocalDateSerializer;
 
-import java.util.HashMap;
+import java.io.*;
+import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
+import java.util.UUID;
 
 public class ImportExport {
     private final CustomerDao customerDao;
@@ -17,73 +27,100 @@ public class ImportExport {
         this.customerDao = customerDao;
     }
 
-    /*
-    //import methods
-    public void importCustomers(File file, String format){
-        try {
-            String json;
 
-            switch (format){
+    //import methods
+    public void importCustomers(File file, String format) {
+        try {
+            List<Customer> customers;
+
+            switch (format.toLowerCase()) {
                 case "json":
-                    json = importCustomersJson(file);
+                    customers = importJson(file);
                     break;
                 case "xml":
-                    json = convertXmlToJson(file);
+                    customers = importXml(file);
                     break;
                 case "csv":
-                    json = convertCsvToJson(file);
+                    customers = importCsv(file);
                     break;
                 default:
                     throw new IllegalArgumentException("Unknown format: " + format);
             }
 
-            ObjectMapper objectMapper = new ObjectMapper();
-            List<Customer> addCustomer = objectMapper.readValue(json, new TypeReference<>() {
-            });
-
-            for (Customer c : addCustomer){
-                if (c.getId() == null){
+            for (Customer c : customers) {
+                if (c.getId() == null) {
                     c.setId(UUID.randomUUID());
                 }
                 customerDao.createCustomer(c);
             }
 
         } catch (Exception e) {
-            throw new RuntimeException(e);
+            throw new RuntimeException("Import failed", e);
         }
     }
 
-    private String importCustomersJson(File file) throws IOException {
-        ObjectMapper jsonMapper = new ObjectMapper();
-        JsonNode node = jsonMapper.readTree(file);
-        String json = jsonMapper.writeValueAsString(node);
-        return json;
+    private List<Customer> importJson(File file) throws IOException {
+        ObjectMapper mapper = new ObjectMapper();
+        mapper.registerModule(new JavaTimeModule());
+        mapper.configure(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS, false);
+        return mapper.readValue(file, new TypeReference<List<Customer>>() {});
+    }
+
+    private List<Customer> importXml(File file) throws IOException {
+        XmlMapper xmlMapper = new XmlMapper();
+        xmlMapper.registerModule(new JavaTimeModule());
+        xmlMapper.configure(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS, false);
+        return xmlMapper.readValue(file, new TypeReference<List<Customer>>() {});
+    }
+
+    private List<Customer> importCsv(File file) throws IOException {
+        CsvMapper csvMapper = new CsvMapper();
+        csvMapper.registerModule(new JavaTimeModule());
+
+        // ISO-Format
+        DateTimeFormatter germanFormatter = DateTimeFormatter.ofPattern("dd.MM.yyyy");
+        SimpleModule module = new SimpleModule();
+        module.addDeserializer(LocalDate.class, new LocalDateDeserializer(germanFormatter));
+        csvMapper.registerModule(module);
+
+        CsvSchema schema = CsvSchema.builder()
+                .addColumn("id")
+                .addColumn("firstName")
+                .addColumn("lastName")
+                .addColumn("gender")
+                .addColumn("birthDate")
+                .setUseHeader(true)
+                .setColumnSeparator(';')
+                .setReorderColumns(true)
+                .build();
+
+
+        try (BufferedReader reader = new BufferedReader(
+                new InputStreamReader(new FileInputStream(file), StandardCharsets.UTF_8))) {
+
+            //remove BOM that was added at export
+            reader.mark(1);
+            int firstChar = reader.read();
+            if (firstChar != 0xFEFF) {
+                reader.reset();
+            }
+
+            MappingIterator<Customer> it = csvMapper.readerFor(Customer.class)
+                    .with(schema)
+                    .readValues(reader);
+
+            List<Customer> customers = new ArrayList<>();
+            while (it.hasNext()) {
+                customers.add(it.next());
+            }
+            return customers;
+        }
+
     }
 
 
-    private String convertXmlToJson(File file){
-        try {
-            XmlMapper xmlMapper = new XmlMapper();
-            JsonNode node = xmlMapper.readTree(file);
-            ObjectMapper jsonMapper = new ObjectMapper();
-            String json = jsonMapper.writeValueAsString(node);
-            return json;
-        } catch (Exception e) {
-            throw new RuntimeException(e);
-        }
-    }
 
-    private String convertCsvToJson(File file){
-        try {
-            CsvMapper csvMapper = new CsvMapper();
-            JsonNode node = csvMapper.readTree(file);
-            ObjectMapper jsonMapper = new ObjectMapper();
-            String json = jsonMapper.writeValueAsString(node);
-            return json;
-        } catch (Exception e) {
-            throw new RuntimeException(e);
-        }
-    }*/
+
 
     //export methods
     public String exportCustomers(String format){
@@ -125,7 +162,7 @@ public class ImportExport {
             xmlMapper.registerModule(module);
             xmlMapper.configure(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS, false);
 
-            //with(SerializationFeature.INDENT_OUTPUT): important! Otherwise it can't process ü,ä,ö
+            //with(SerializationFeature.INDENT_OUTPUT): important! Otherwise, it can't process ü,ä,ö
             return xmlMapper.writer().withRootName("customers").with(SerializationFeature.INDENT_OUTPUT).
                     writeValueAsString(customers);
         } catch (Exception e) {
@@ -138,15 +175,29 @@ public class ImportExport {
         try {
             List<Customer> getCustomers = customerDao.readAllCustomers();
             CsvMapper csvMapper = new CsvMapper();
-            csvMapper.registerModule(new JavaTimeModule());
 
-            var schema = csvMapper.schemaFor(Customer.class).withHeader();
+            JavaTimeModule module = new JavaTimeModule();
+            // Deutsches Format für den Export
+            module.addSerializer(LocalDate.class, new LocalDateSerializer(DateTimeFormatter.ofPattern("dd.MM.yyyy")));
+            csvMapper.registerModule(module);
 
-            return csvMapper.writer(schema).writeValueAsString(getCustomers);
+            CsvSchema schema = CsvSchema.builder()
+                    .addColumn("id")
+                    .addColumn("firstName")
+                    .addColumn("lastName")
+                    .addColumn("gender")
+                    .addColumn("birthDate")
+                    .setUseHeader(true)
+                    .setColumnSeparator(';')
+                    .build();
+
+            //BOM: "\uFEFF" = makes sure that ö,ä,ü can be saved correctly
+            return "\uFEFF" + csvMapper.writer(schema).writeValueAsString(getCustomers);
         } catch (Exception e) {
             throw new RuntimeException(e);
         }
     }
+
 
 
 

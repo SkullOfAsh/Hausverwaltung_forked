@@ -78,6 +78,23 @@ export const exportCustomer = async (format) => {
     }
 };
 
+export const importCustomer = async (file) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    const format = file.name.split('.').pop().toLowerCase();
+    formData.append('format', format);
+
+    try {
+        await api.post('/customers/import', formData, {
+            headers: { 'Content-Type': 'multipart/form-data' }
+        });
+    } catch (error) {
+        console.error("Error importing customers:", error);
+        throw error;
+    }
+};
+
+
 
 
 

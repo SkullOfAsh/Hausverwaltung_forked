@@ -1,6 +1,8 @@
 <script setup>
 import {ref, onMounted} from 'vue';
-import {getCustomers, createCustomer, deleteCustomer} from "../api/customerApi.js";
+import {getCustomers, createCustomer, deleteCustomer, importCustomer as importCustomerApi} from "../api/customerApi.js";
+import axios from 'axios';
+
 import CustomerDetail from './CustomerDetail.vue';
 import CustomerExport from './CustomerExport.vue';
 
@@ -99,9 +101,26 @@ function openExportWindow(){
     showExportWindow.value = true;
 }
 
-function importCustomer(){
+function importCustomer() {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.json, .xml, .csv';
 
+    input.onchange = async () => {
+        const file = input.files[0];
+        if (!file) return;
+
+        try {
+            await importCustomerApi(file);
+            await loadCustomers();
+        } catch (error) {
+            alert('Import failed: ' + error.message);
+        }
+    };
+
+    input.click();
 }
+
 
 
 </script>
