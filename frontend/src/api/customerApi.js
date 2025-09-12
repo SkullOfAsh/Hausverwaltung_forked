@@ -58,6 +58,7 @@ export const exportCustomer = async (format) => {
     try {
         const response = await api.get('/customers/export', {
             params: { format: format.toLowerCase() },
+            //blob because we need to download file
             responseType: 'blob'
         });
 
@@ -81,11 +82,14 @@ export const exportCustomer = async (format) => {
 export const importCustomer = async (file) => {
     const formData = new FormData();
     formData.append('file', file);
+    //pop takes last name of array filename.json -> json
     const format = file.name.split('.').pop().toLowerCase();
+    //'format' is key name; format is actual format
     formData.append('format', format);
 
     try {
         await api.post('/customers/import', formData, {
+        //server needs to recognize file correctly
             headers: { 'Content-Type': 'multipart/form-data' }
         });
     } catch (error) {

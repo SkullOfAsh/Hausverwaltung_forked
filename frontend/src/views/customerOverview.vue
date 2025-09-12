@@ -108,7 +108,9 @@ function importCustomer() {
 
     input.onchange = async () => {
         const file = input.files[0];
-        if (!file) return;
+        if (!file){
+            return;
+        }
 
         try {
             await importCustomerApi(file);

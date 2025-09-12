@@ -47,11 +47,29 @@ public class ImportExport {
                     throw new IllegalArgumentException("Unknown format: " + format);
             }
 
+            List<Customer> existingCustomers = customerDao.readAllCustomers();
+
             for (Customer c : customers) {
                 if (c.getId() == null) {
                     c.setId(UUID.randomUUID());
                 }
-                customerDao.createCustomer(c);
+
+                boolean exist = false;
+
+                //check for existing IDs
+                for (Customer ec : existingCustomers){
+                    if (ec.getId().equals(c.getId())){
+                        exist = true;
+                        break;
+                    }
+                }
+
+                if (!exist){
+                    customerDao.createCustomer(c);
+                }else {
+                    System.out.println("Customer with id: " + c.getId() + " was skipped");
+                }
+
             }
 
         } catch (Exception e) {
@@ -62,6 +80,7 @@ public class ImportExport {
     private List<Customer> importJson(File file) throws IOException {
         ObjectMapper mapper = new ObjectMapper();
         mapper.registerModule(new JavaTimeModule());
+        //change dates to readable Strings
         mapper.configure(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS, false);
         return mapper.readValue(file, new TypeReference<List<Customer>>() {});
     }
@@ -77,12 +96,12 @@ public class ImportExport {
         CsvMapper csvMapper = new CsvMapper();
         csvMapper.registerModule(new JavaTimeModule());
 
-        // ISO-Format
         DateTimeFormatter germanFormatter = DateTimeFormatter.ofPattern("dd.MM.yyyy");
         SimpleModule module = new SimpleModule();
         module.addDeserializer(LocalDate.class, new LocalDateDeserializer(germanFormatter));
         csvMapper.registerModule(module);
 
+        //makes sure that jackson knows the columns
         CsvSchema schema = CsvSchema.builder()
                 .addColumn("id")
                 .addColumn("firstName")
@@ -90,28 +109,29 @@ public class ImportExport {
                 .addColumn("gender")
                 .addColumn("birthDate")
                 .setUseHeader(true)
-                .setColumnSeparator(';')
-                .setReorderColumns(true)
-                .build();
+                .setColumnSeparator(';').setReorderColumns(true).build();
 
-
+        //BufferedReader needed for checking BOM -> reads multiple chars
         try (BufferedReader reader = new BufferedReader(
+                //FileInputStream reads bytes --> InputStreamReader converts bytes to chars (UTF-8)
                 new InputStreamReader(new FileInputStream(file), StandardCharsets.UTF_8))) {
 
             //remove BOM that was added at export
+            //reader.mark(firstChar) --> BOM ist always at the first position
             reader.mark(1);
             int firstChar = reader.read();
             if (firstChar != 0xFEFF) {
                 reader.reset();
             }
 
-            MappingIterator<Customer> it = csvMapper.readerFor(Customer.class)
-                    .with(schema)
-                    .readValues(reader);
+            //orders to create customer out of csv
+            // -> mappingIterator like a normal Iterator for reading csv and creating customer
+            MappingIterator<Customer> mappingIterator = csvMapper.readerFor(Customer.class)
+                    .with(schema).readValues(reader);
 
             List<Customer> customers = new ArrayList<>();
-            while (it.hasNext()) {
-                customers.add(it.next());
+            while (mappingIterator.hasNext()) {
+                customers.add(mappingIterator.next());
             }
             return customers;
         }
@@ -145,6 +165,7 @@ public class ImportExport {
             List<Customer> customers = customerDao.readAllCustomers();
             ObjectMapper jsonMapper = new ObjectMapper();
             jsonMapper.registerModule(new JavaTimeModule());
+            //PrettyPrinter for better readability
             return jsonMapper.writerWithDefaultPrettyPrinter().writeValueAsString(customers);
         } catch (Exception e) {
             throw new RuntimeException(e);
@@ -157,9 +178,8 @@ public class ImportExport {
             List<Customer> customers = customerDao.readAllCustomers();
             XmlMapper xmlMapper = new XmlMapper();
 
-            JavaTimeModule module = new JavaTimeModule();
             //important! otherwise: year, month and day is each a single birthDate -> xml processing error
-            xmlMapper.registerModule(module);
+            xmlMapper.registerModule(new JavaTimeModule());
             xmlMapper.configure(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS, false);
 
             //with(SerializationFeature.INDENT_OUTPUT): important! Otherwise, it can't process ü,ä,ö
@@ -177,19 +197,18 @@ public class ImportExport {
             CsvMapper csvMapper = new CsvMapper();
 
             JavaTimeModule module = new JavaTimeModule();
-            // Deutsches Format für den Export
+            //german format for export
             module.addSerializer(LocalDate.class, new LocalDateSerializer(DateTimeFormatter.ofPattern("dd.MM.yyyy")));
             csvMapper.registerModule(module);
 
+            //make sure that each header has a separate column
             CsvSchema schema = CsvSchema.builder()
                     .addColumn("id")
                     .addColumn("firstName")
                     .addColumn("lastName")
                     .addColumn("gender")
                     .addColumn("birthDate")
-                    .setUseHeader(true)
-                    .setColumnSeparator(';')
-                    .build();
+                    .setUseHeader(true).setColumnSeparator(';').build();
 
             //BOM: "\uFEFF" = makes sure that ö,ä,ü can be saved correctly
             return "\uFEFF" + csvMapper.writer(schema).writeValueAsString(getCustomers);
