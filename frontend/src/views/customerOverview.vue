@@ -123,6 +123,15 @@ function importCustomer() {
     input.click();
 }
 
+function formatDate(dateStr) {
+    if (!dateStr) return '';
+    const date = new Date(dateStr);
+    const day = String(date.getDate()).padStart(2, '0');
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const year = date.getFullYear();
+    return `${day}.${month}.${year}`;
+}
+
 
 
 </script>
@@ -177,7 +186,12 @@ function importCustomer() {
         <Column field="lastName" header="Last Name" sortable></Column>
         <Column field="firstName" header="First Name" sortable></Column>
         <Column field="gender" header="Gender" sortable></Column>
-        <Column field="birthDate" header="Birthdate" sortable></Column>
+        <Column field="birthDate" header="Birthdate" sortable>
+          <template #body="slotProps">
+            {{ formatDate(slotProps.data.birthDate) }}
+          </template>
+        </Column>
+
         <Column header="EDIT">
             <template #body="slotProps">
                 <button @click="openEdit(slotProps.data)" class="text-blue-600 hover:underline" style="cursor: pointer;">
