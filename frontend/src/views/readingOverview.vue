@@ -1,6 +1,9 @@
 <script setup>
 import {ref} from 'vue';
-import {getFilteredReadings} from '../api/readingApi.js';
+import {getFilteredReadings, getReadingById, updateReading, deleteReading, createReading} from '../api/readingApi.js';
+import ReadingDetail from './readingDetail.vue';
+import CreateReading from './createReading.vue';
+import {useToast} from 'primevue/usetoast';
 
 import InputGroup from 'primevue/inputgroup';
 import InputGroupAddon from 'primevue/inputgroupaddon';
@@ -8,21 +11,43 @@ import InputText from 'primevue/inputtext';
 import InputMask from 'primevue/inputmask';
 import Dropdown from 'primevue/dropdown';
 import Calendar from 'primevue/calendar';
+import Avatar from 'primevue/avatar';
 import Button from 'primevue/button';
 import Message from "primevue/message";
 import DataTable from 'primevue/datatable';
 import Column from 'primevue/column';
 import Toolbar from 'primevue/toolbar';
 import FileUpload from 'primevue/fileupload';
+import Dialog from "primevue/dialog";
 
 const readings = ref([]);
 const loading = ref(false);
 const error = ref(null);
 
+const showDetailDialog = ref(false);
+const editingReading = ref(null);
+//const toast = useToast();
+
 const customer = ref('');
 const start = ref('');
 const end = ref('');
 const kindOfMeter = ref('');
+
+const newReading = ref({
+    customer: {
+        id: '',
+        firstName: '',
+        lastName: '',
+        gender: '',
+        birthDate: ''
+    },
+    dateOfReading: '',
+    kindOfMeter: '',
+    meterCount: '',
+    meterId: '',
+    comment: '',
+    substitute: ''
+});
 
 const fetchReadings = async () => {
     loading.value = true;
@@ -43,6 +68,55 @@ const fetchReadings = async () => {
         loading.value = false;
     }
 };
+
+const addReading = async () => {
+    try {
+        const readingData = {
+            customer: {
+                id: newReading.value.customer.id,
+                firstName: newReading.value.customer.firstName,
+                lastName: newReading.value.customer.lastName,
+                gender: newReading.value.customer.gender,
+                birthDate: newReading.value.customer.birthDate || null
+            },
+            dateOfReading: newReading.value.dateOfReading,
+            kindOfMeter: newReading.value.kindOfMeter,
+            meterCount: newReading.value.meterCount,
+            meterId: newReading.value.meterId,
+            comment: newReading.value.comment,
+            substitute: newReading.value.substitute
+        };
+        const createdReading = await createReading(readingData);
+        readings.value.push(createdReading);
+        newReading.value = {
+            customer: {
+                id: '',
+                firstName: '',
+                lastName: '',
+                gender: '',
+                birthDate: ''
+            },
+            dateOfReading: '',
+            kindOfMeter: '',
+            meterCount: '',
+            meterId: '',
+            comment: '',
+            substitute: ''
+        }
+        await fetchReadings();
+    } catch (e) {
+        error.value = 'Error while trying to add new reading: ' + e.message
+    }
+}
+
+const deleteReadingById = async (id) => {
+    try {
+        await deleteReading(id);
+        await fetchReadings();
+    } catch (e) {
+        error.value = 'Error while trying to delete reading: ' + e.message
+    }
+}
 
 function formatDateForApi(date) {
     if (!date) return '';
@@ -72,9 +146,40 @@ const uuidRegex =
     /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const isValidUuid = () => uuidRegex.test(customer.value);
+
+// function createReading {
+//     showReadingDialog.value = true;
+// }
+
+function editReading(reading) {
+    editingReading.value = {...reading};
+    showDetailDialog.value = true;
+}
+
+
+function toggleDarkMode() {
+    document.documentElement.classList.toggle('my-app-dark');
+}
+
+function confirmDeleteProduct(reading) {
+    if (confirm(`Are you sure you want to delete the reading with ID ${reading.id}?`)) {
+        deleteReadingById(reading.id);
+    }
+}
+
+function getInitials(customer) {
+    if (!customer) return '';
+    const first = customer.firstName ? customer.firstName.charAt(0).toUpperCase() : '';
+    const last = customer.lastName ? customer.lastName.charAt(0).toUpperCase() : '';
+    return `${last}${first}`;
+}
+
 </script>
 
 <template>
+
+    <Button label="Toggle Dark Mode" @click="toggleDarkMode()"/>
+
     <div class="p-6 max-w-6xl mx-auto">
         <h1 class="text-2xl font-bold mb-6">Reading Overview</h1>
 
@@ -127,16 +232,8 @@ const isValidUuid = () => uuidRegex.test(customer.value);
             </InputGroup>
         </div>
 
-        <div class="card flex justify-center mt-4">
-            <Button
-                @click="fetchReadings"
-                label="Filtern"
-                severity="secondary"
-                unstyled
-                class="bg-gray-800 text-white font-semibold px-8 py-3 rounded-lg shadow-lg hover:bg-gray-900 transition-all duration-300 border-0"
-                style="font-size: 1.2rem;"
-                icon="pi pi-filter"
-            />
+        <div class="card flex justify-center mt-4 mb-6">
+            <Button @click="fetchReadings" label="Filtern" icon="pi pi-filter" class="mr-2"/>
         </div>
 
         <Message v-if="loading" severity="info" icon="pi pi-spin pi-spinner" class="mb-4">
@@ -151,8 +248,8 @@ const isValidUuid = () => uuidRegex.test(customer.value);
             <Toolbar class="mb-6">
                 <template #start>
                     <Button label="New" icon="pi pi-plus" class="mr-2" @click="openNew"/>
-                    <Button label="Delete" icon="pi pi-trash" severity="danger" variant="outlined"
-                            @click="confirmDeleteSelected" :disabled="!selectedProducts || !selectedProducts.length"/>
+                    <!--                    <Button label="Delete" icon="pi pi-trash" severity="danger" variant="outlined"-->
+                    <!--                            @click="confirmDeleteSelected" :disabled="!selectedProducts || !selectedProducts.length"/>-->
                 </template>
 
                 <template #end>
@@ -162,7 +259,7 @@ const isValidUuid = () => uuidRegex.test(customer.value);
                 </template>
             </Toolbar>
 
-<!--            TODO: Edit & Delete Functionality Popup-->
+            <!--            TODO: Edit & Delete Functionality Popup-->
 
             <DataTable
                 :value="readings"
@@ -171,19 +268,41 @@ const isValidUuid = () => uuidRegex.test(customer.value);
                 removable-sort tableStyle="min-width: 50rem"
                 v-if="readings.length > 0"
             >
-                <Column field="id" header="Id" sortable style="width: 25%"></Column>
-                <Column field="customer.id" header="Customer Id" sortable style="width: 25%"></Column>
-                <Column field="dateOfReading" header="Date Of Reading" sortable style="width: 25%">
+                <Column field="id" header="Id" sortable></Column>
+<!--                <Column field="customer.id" header="Customer Id" sortable></Column>-->
+                <Column field="customer.lastName" header="Customer" sortable>
+                    <template #body="slotProps">
+                        <div class="flex align-items-center gap-2">
+                            <Avatar icon="pi pi-user" shape="circle" class="mr-2"/>
+                            <Avatar :label="getInitials(slotProps.data.customer)" class="mr-2"/>
+                            <span>{{ slotProps.data.customer.lastName }}, {{ slotProps.data.customer.firstName }}</span>
+                        </div>
+                    </template>
+                </Column>
+                <Column field="dateOfReading" header="Date Of Reading" sortable>
                     <template #body="slotProps">
                         {{ formatDate(slotProps.data.dateOfReading) }}
                     </template>
                 </Column>
-                <Column :exportable="false" style="min-width: 12rem">
+                <Column field="kindOfMeter" header="Kind Of Meter" sortable></Column>
+                <Column field="meterCount" header="Meter Count" sortable></Column>
+                <Column field="meterId" header="Meter Id" sortable></Column>
+<!--                <Column field="comment" header="Comment" sortable></Column>-->
+                <Column field="substitute" header="Substitute" sortable></Column>
+                <Column :exportable="false">
                     <template #body="slotProps">
-                        <Button icon="pi pi-pencil" variant="outlined" rounded class="mr-2"
-                                @click="editProduct(slotProps.data)"/>
-                        <Button icon="pi pi-trash" variant="outlined" rounded severity="danger"
-                                @click="confirmDeleteProduct(slotProps.data)"/>
+<!--                        <button @click="editReading(slotProps.data)" class="text-blue-600 hover:underline"-->
+<!--                                style="cursor: pointer;">-->
+<!--                            <i class="pi pi-pencil"></i></button>-->
+                        <Button icon="pi pi-pencil" variant="outlined" rounded class="mr-0" @click="editReading(slotProps.data)" />
+                    </template>
+                </Column>
+                <Column :exportable="false">
+                    <template #body="slotProps">
+<!--                        <button @click="confirmDeleteReading(slotProps.data)" class="text-red-600 hover:underline"-->
+<!--                                style="cursor: pointer;">-->
+<!--                            <i class="pi pi-trash"></i></button>-->
+                        <Button icon="pi pi-trash" variant="outlined" rounded severity="danger" @click="confirmDeleteProduct(slotProps.data)" />
                     </template>
                 </Column>
             </DataTable>
@@ -218,4 +337,9 @@ const isValidUuid = () => uuidRegex.test(customer.value);
         <!--            </tbody>-->
         <!--        </table>-->
     </div>
+    <ReadingDetail v-if="editingReading" :reading="editingReading" v-model:visible="showDetailDialog"
+                   @save="async (updatedReading) => { await updateReading(updatedReading); await fetchReadings(); }"
+                   @cancel="() => { showDetailDialog = false; }"/>
+<!--    <CreateReading v-if="createReading" v-model:visible="showReadingDialog" @save="addReading"-->
+<!--                   @cancel="() => { showReadingDialog = false; }"/>-->
 </template>
