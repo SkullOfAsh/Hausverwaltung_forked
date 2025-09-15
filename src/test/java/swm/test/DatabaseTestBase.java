@@ -3,8 +3,12 @@ package swm.test;
 import org.junit.jupiter.api.*;
 import swm.Util.SqlUtils;
 
+import java.io.FileInputStream;
+import java.io.FileNotFoundException;
+import java.io.IOException;
 import java.sql.*;
 import java.sql.DriverManager;
+import java.util.Properties;
 
 public abstract class DatabaseTestBase {
 
@@ -12,9 +16,20 @@ public abstract class DatabaseTestBase {
 
     @BeforeAll
     static void globalSetup() throws Exception {
-        connection = DriverManager.getConnection(
-            "jdbc:mariadb://localhost:3306/hausverwaltung_test?allowMultiQueries=true", "hausverwaltung-test", "1234"
-        );
+        String filename = "src/test/resources/db_test.properties";
+        Properties prop = new Properties();
+        try (FileInputStream fis = new FileInputStream("src/test/resources/db_test.properties")) {
+            prop.load(fis);
+        } catch (FileNotFoundException e) {
+            System.out.println("Properties file not found: " + filename);
+        } catch (IOException e) {
+            System.out.println("Error reading properties file: " + e.getMessage());
+        }
+
+        String url = prop.getProperty("db.url");
+        String username = prop.getProperty("db.username");
+        String password = prop.getProperty("db.password");
+        connection = DriverManager.getConnection(url, username, password);
 
         SqlUtils.executeSqlFile(connection, "sql/foreignKeyOff.sql");
         SqlUtils.executeSqlFile(connection, "sql/dropAllTables.sql");
