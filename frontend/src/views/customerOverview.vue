@@ -9,7 +9,6 @@ import CustomerExport from './CustomerExport.vue';
 //PrimeVue Components import
 import DataTable from 'primevue/datatable';
 import Column from 'primevue/column';
-import { FilterMatchMode } from 'primevue/api';
 import Button from 'primevue/button';
 import InputText from 'primevue/inputtext';
 import InputIcon from 'primevue/inputicon';
@@ -90,7 +89,7 @@ function openEdit(customer){
 }
 
 const filters = ref({
-    global: { value: null, matchMode: FilterMatchMode.CONTAINS }
+    global: { value: null, matchMode: 'contains' }
 });
 
 const clearFilter = () => {
