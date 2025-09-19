@@ -2,11 +2,7 @@ package swm.customer;
 
 import swm.database.DatabaseConnection;
 
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
-import java.sql.SQLException;
-import java.sql.Date;
+import java.sql.*;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -30,7 +26,7 @@ public class CustomerDao {
             if (customer.getBirthDate() != null) {
                 pst.setDate(5, Date.valueOf(customer.getBirthDate()));
             } else {
-                pst.setNull(5, java.sql.Types.DATE);
+                pst.setNull(5, Types.DATE);
             }
             pst.executeUpdate();
         } catch (Exception e) {
@@ -98,7 +94,7 @@ public class CustomerDao {
             if (customer.getBirthDate() != null) {
                 pst.setDate(4, Date.valueOf(customer.getBirthDate()));
             } else {
-                pst.setNull(4, java.sql.Types.DATE);
+                pst.setNull(4, Types.DATE);
             }
 
             pst.setString(5, customer.getId().toString());
