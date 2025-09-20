@@ -8,7 +8,9 @@ import swm.customer.Customer;
 
 import java.sql.Connection;
 import java.sql.SQLException;
+import java.sql.Statement;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -31,7 +33,7 @@ public class CustomerDaoTest extends DatabaseTestBase {
 
     @BeforeEach
     void clearTables() throws SQLException {
-        try(var st = connection.createStatement()){
+        try(Statement st = connection.createStatement()){
             st.execute("DELETE FROM reading");
             st.execute("DELETE FROM customer");
         }
@@ -80,7 +82,7 @@ public class CustomerDaoTest extends DatabaseTestBase {
         @DisplayName("createCustomer – SQL-Exception")
         void createCustomerTest_sqlException() {
             assertThrows(SQLException.class, () -> {
-                try (var stmt = connection.createStatement()) {
+                try (Statement stmt = connection.createStatement()) {
                     stmt.execute("DROP TABLE customer");
                 }
 
@@ -145,7 +147,7 @@ public class CustomerDaoTest extends DatabaseTestBase {
         @DisplayName("readCustomer – SQL-Exception")
         void readCustomerTest_sqlException() {
             assertThrows(SQLException.class, () -> {
-                try (var statement = connection.createStatement()) {
+                try (Statement statement = connection.createStatement()) {
                     statement.execute("DROP TABLE customer");
                 }
 
@@ -170,7 +172,7 @@ public class CustomerDaoTest extends DatabaseTestBase {
 
             customerDao.createCustomer(customer);
 
-            var customerList = customerDao.readAllCustomers();
+            List<Customer> customerList = customerDao.readAllCustomers();
 
             assertEquals(1, customerList.size(),"CustomerList Size should be 1");
 
@@ -186,7 +188,7 @@ public class CustomerDaoTest extends DatabaseTestBase {
         @Test
         @DisplayName("readAllCustomers – Customers not existing")
         void readAllCustomersTest_emptyList() throws SQLException {
-            var customerList = customerDao.readAllCustomers();
+            List<Customer> customerList = customerDao.readAllCustomers();
 
             assertTrue(customerList.isEmpty(),"CustomerList should be empty");
         }
@@ -195,7 +197,7 @@ public class CustomerDaoTest extends DatabaseTestBase {
         @DisplayName("readAllCustomers – SQL-Exception")
         void readAllCustomersTest_sqlException() {
             assertThrows(SQLException.class, () -> {
-                try (var statement = connection.createStatement()) {
+                try (Statement statement = connection.createStatement()) {
                     statement.execute("DROP TABLE customer");
                 }
 
@@ -258,7 +260,7 @@ public class CustomerDaoTest extends DatabaseTestBase {
         @DisplayName("updateCustomer – SQL-Exception")
         void updateCustomerTest_sqlException() {
             assertThrows(SQLException.class, () -> {
-                try (var statement = connection.createStatement()) {
+                try (Statement statement = connection.createStatement()) {
                     statement.execute("DROP TABLE customer");
                 }
 
@@ -296,7 +298,7 @@ public class CustomerDaoTest extends DatabaseTestBase {
 
             customerDao.deleteCustomer(uuid);
 
-            var customerList = customerDao.readAllCustomers();
+            List<Customer> customerList = customerDao.readAllCustomers();
 
             assertEquals(0, customerList.size(),"CustomerList Size should be 0");
 
@@ -318,7 +320,7 @@ public class CustomerDaoTest extends DatabaseTestBase {
             UUID uuid2 = UUID.randomUUID();
             customerDao.deleteCustomer(uuid2);
 
-            var customerList = customerDao.readAllCustomers();
+            List<Customer> customerList = customerDao.readAllCustomers();
             assertEquals(1, customerList.size(),"CustomerList Size should be 1");
             assertEquals(uuid, customerList.getFirst().getId(),"Existing IDs should be equal");
         }
@@ -327,7 +329,7 @@ public class CustomerDaoTest extends DatabaseTestBase {
         @DisplayName("deleteCustomer – SQL-Exception")
         void deleteCustomerTest_sqlException() {
             assertThrows(SQLException.class, () -> {
-                try (var statement = connection.createStatement()) {
+                try (Statement statement = connection.createStatement()) {
                     statement.execute("DROP TABLE customer");
                 }
 

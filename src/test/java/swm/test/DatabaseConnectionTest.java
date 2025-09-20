@@ -3,10 +3,7 @@
 //import org.junit.jupiter.api.*;
 //import swm.database.DatabaseConnection;
 //
-//import java.sql.ResultSet;
-//import java.sql.SQLException;
-//import java.sql.Connection;
-//import java.sql.Statement;
+//import java.sql.*;
 //import java.util.UUID;
 //
 //
@@ -52,7 +49,7 @@
 //        @DisplayName("createAllTables - Successful")
 //        public void createAllTablesTest_success() throws SQLException {
 //            db.createAllTables();
-//            var meta = db.getConnection().getMetaData();
+//            DatabaseMetaData meta = db.getConnection().getMetaData();
 //            ResultSet rs = meta.getTables(null, null, "customer", null);
 //            Assertions.assertTrue(rs.next(), "Table 'customer' should exist");
 //
@@ -80,7 +77,7 @@
 //            db.createAllTables();
 //            db.removeAllTables();
 //
-//            var meta = db.getConnection().getMetaData();
+//            DatabaseMetaData meta = db.getConnection().getMetaData();
 //
 //            ResultSet rsc = meta.getTables(null, null, "customer", null);
 //            Assertions.assertFalse(rsc.next(), "Table 'customer' should not exist");
@@ -118,10 +115,10 @@
 //
 //                db.truncateAllTables();
 //
-//                var rsc = statement.executeQuery("SELECT * FROM customer");
+//                ResultSet rsc = statement.executeQuery("SELECT * FROM customer");
 //                Assertions.assertFalse(rsc.next(), "Customer should be empty");
 //
-//                var rsr = statement.executeQuery("SELECT * FROM reading");
+//                ResultSet rsr = statement.executeQuery("SELECT * FROM reading");
 //                Assertions.assertFalse(rsr.next(), "Reading should be empty");
 //            }
 //
