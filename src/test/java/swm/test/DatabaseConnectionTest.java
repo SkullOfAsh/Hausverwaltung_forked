@@ -1,3 +1,69 @@
+package swm.test;
+
+import org.junit.jupiter.api.*;
+import swm.database.DatabaseConnection;
+
+import java.sql.Connection;
+import java.sql.SQLException;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+public class DatabaseConnectionTest extends DatabaseTestBase {
+
+    private DatabaseConnection dbConn;
+
+    @BeforeEach
+    void setUp() {
+        dbConn = new DatabaseConnection();
+    }
+
+    @Test
+    void testGetConnection() throws SQLException {
+        Connection conn = dbConn.getConnection();
+        assertNotNull(conn);
+        assertFalse(conn.isClosed());
+    }
+
+    @Test
+    void testGetConnection_whenConnectionClosed() throws SQLException {
+        Connection conn = dbConn.getConnection();
+        conn.close(); // schließen
+        Connection conn2 = dbConn.getConnection();
+        assertNotNull(conn2);
+        assertFalse(conn2.isClosed());
+    }
+
+    @Test
+    void testCreateAllTables() {
+        assertDoesNotThrow(() -> dbConn.createAllTables());
+    }
+
+    @Test
+    void testTruncateAllTables() {
+        assertDoesNotThrow(() -> dbConn.truncateAllTables());
+    }
+
+    @Test
+    void testRemoveAllTables() {
+        assertDoesNotThrow(() -> dbConn.removeAllTables());
+    }
+
+    @Test
+    void testCloseConnection() throws SQLException {
+        dbConn.closeConnection();
+        Connection conn = dbConn.getConnection();
+        assertNotNull(conn);
+        assertFalse(conn.isClosed());
+    }
+
+    @Test
+    void testOpenConnection_fileNotFound() {
+        DatabaseConnection tempDb = new DatabaseConnection();
+        assertThrows(SQLException.class, () -> tempDb.openConnection("does_not_exist.properties"));
+    }
+}
+
+
 //package swm.test;
 //
 //import org.junit.jupiter.api.*;
@@ -135,4 +201,86 @@
 //    }
 //
 //    //Console: mvn clean test site
+//}
+
+
+//package swm.test;
+//
+//import org.junit.jupiter.api.*;
+//import swm.database.DatabaseConnection;
+//
+//import java.sql.Connection;
+//import java.sql.ResultSet;
+//import java.sql.SQLException;
+//import java.sql.Statement;
+//
+//import static org.junit.jupiter.api.Assertions.*;
+//
+//@TestMethodOrder(MethodOrderer.OrderAnnotation.class)
+//public class DatabaseConnectionIT extends DatabaseTestBase {
+//
+//    private static DatabaseConnection dbConn;
+//
+//    @BeforeAll
+//    static void setup() {
+//        dbConn = new DatabaseConnection();
+//    }
+//
+//    @Test
+//    @Order(1)
+//    void testOpenConnection() throws SQLException {
+//        Connection conn = dbConn.getConnection();
+//        assertNotNull(conn, "Connection should not be null");
+//        assertFalse(conn.isClosed(), "Connection should be open");
+//    }
+//
+//    @Test
+//    @Order(2)
+//    void testCreateAllTables() throws SQLException {
+//        dbConn.createAllTables();
+//
+//        try (Statement stmt = getConnection().createStatement()) {
+//            // Beispiel: überprüfe ob eine Tabelle existiert
+//            ResultSet rs = stmt.executeQuery("SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_NAME = 'USERS'");
+//            assertTrue(rs.next());
+//            int count = rs.getInt(1);
+//            assertTrue(count > 0, "USERS table should exist after createAllTables()");
+//        }
+//    }
+//
+//    @Test
+//    @Order(3)
+//    void testTruncateAllTables() throws SQLException {
+//        dbConn.truncateAllTables();
+//
+//        try (Statement stmt = getConnection().createStatement()) {
+//            ResultSet rs = stmt.executeQuery("SELECT COUNT(*) FROM USERS");
+//            assertTrue(rs.next());
+//            int rowCount = rs.getInt(1);
+//            assertEquals(0, rowCount, "USERS table should be empty after truncateAllTables()");
+//        }
+//    }
+//
+//    @Test
+//    @Order(4)
+//    void testRemoveAllTables() throws SQLException {
+//        dbConn.removeAllTables();
+//
+//        try (Statement stmt = getConnection().createStatement()) {
+//            // Beispiel: Versuch, auf Tabelle zuzugreifen -> sollte fehlschlagen
+//            SQLException thrown = assertThrows(SQLException.class, () -> {
+//                stmt.executeQuery("SELECT * FROM USERS");
+//            });
+//            assertTrue(thrown.getMessage().toLowerCase().contains("table") ||
+//                       thrown.getMessage().toLowerCase().contains("relation"),
+//                       "Expected error about missing USERS table");
+//        }
+//    }
+//
+//    @Test
+//    @Order(5)
+//    void testCloseConnection() throws SQLException {
+//        dbConn.closeConnection();
+//        assertTrue(dbConn.getConnection().isValid(2), "Connection should be reopenable after close");
+//    }
 //}
