@@ -10,6 +10,7 @@ import swm.customer.CustomerDao;
 
 import java.sql.Connection;
 import java.sql.SQLException;
+import java.sql.Statement;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
@@ -145,7 +146,7 @@ public class ReadingDaoTest extends DatabaseTestBase {
         @Test
         @DisplayName("readAllReadings – Empty list when no readings exist")
         void readAllReadingsTest_emptyList() throws SQLException {
-            try (var stmt = connection.createStatement()) {
+            try (Statement stmt = connection.createStatement()) {
                 stmt.executeUpdate("DELETE FROM reading");
                 stmt.executeUpdate("DELETE FROM customer");
             }
@@ -161,7 +162,7 @@ public class ReadingDaoTest extends DatabaseTestBase {
 
         @BeforeEach
         void setupFilter() throws SQLException {
-            try (var stmt = connection.createStatement()) {
+            try (Statement stmt = connection.createStatement()) {
                 stmt.executeUpdate("DELETE FROM reading");
                 stmt.executeUpdate("DELETE FROM customer");
             }
