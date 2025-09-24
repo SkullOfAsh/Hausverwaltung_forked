@@ -15,6 +15,9 @@ public class ReadingDao {
     private final Connection connection;
 
     public ReadingDao(Connection connection) throws SQLException {
+        if (connection == null || connection.isClosed()) {
+            throw new SQLException("Invalid or closed database connection.");
+        }
         this.connection = connection;
     }
 
@@ -86,8 +89,10 @@ public class ReadingDao {
             if (rs.next()) {
                 return mapResultSetToReading(rs, customerDao);
             }
+        } catch (SQLException e) {
+            throw e;
         } catch (Exception e) {
-            throw new SQLException(e);
+            throw new SQLException("Unexpected error while reading Reading", e);
         }
         return null;
     }
@@ -100,8 +105,10 @@ public class ReadingDao {
             while (rs.next()) {
                 readings.add(mapResultSetToReading(rs, customerDao));
             }
+        } catch (SQLException e) {
+            throw e;
         } catch (Exception e) {
-            throw new SQLException(e);
+            throw new SQLException("Unexpected error while reading Reading", e);
         }
         return readings;
     }
