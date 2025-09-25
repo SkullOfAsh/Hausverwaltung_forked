@@ -14,6 +14,12 @@ public class ReadingDao {
 
     private final Connection connection;
 
+    /**
+     * Initializes the DAO with a valid database connection.
+     *
+     * @param connection Active SQL connection
+     * @throws SQLException if connection is null or closed
+     */
     public ReadingDao(Connection connection) throws SQLException {
         if (connection == null || connection.isClosed()) {
             throw new SQLException("Invalid or closed database connection.");
@@ -21,6 +27,14 @@ public class ReadingDao {
         this.connection = connection;
     }
 
+    /**
+     * Maps a ResultSet row to a Reading object, including its Customer.
+     *
+     * @param rs          SQL result set
+     * @param customerDao DAO for customer lookup
+     * @return Reading object mapped from result set
+     * @throws SQLException if mapping fails
+     */
     private Reading mapResultSetToReading(ResultSet rs, CustomerDao customerDao) throws SQLException {
         String customerIdStr = rs.getString("customer_id");
         Customer customer = null;
@@ -45,11 +59,21 @@ public class ReadingDao {
         return reading;
     }
 
+    /**
+     * Creates a new Reading entry in the database.
+     * If the associated Customer does not exist, it creates a new Customer entry.
+     *
+     * @param reading     Reading object to create
+     * @param customerDao DAO for customer operations
+     * @return Created Reading with generated ID
+     * @throws SQLException if creation fails
+     */
     public Reading createReading(Reading reading, CustomerDao customerDao) throws SQLException {
         UUID readingUuid = reading.getId() != null ? reading.getId() : UUID.randomUUID();
 
         UUID customerUuid = null;
         if (reading.getCustomer() == null || reading.getCustomer().getId() == null) {
+            // Create new customer if not present
             Customer customer = new Customer();
             customerUuid = UUID.randomUUID();
             customer.setId(customerUuid);
@@ -77,10 +101,19 @@ public class ReadingDao {
             pst.setBoolean(9, reading.getSubstitute());
             pst.executeUpdate();
 
+            // Return the newly created Reading from DB
             return this.readReading(readingUuid, customerDao);
         }
     }
 
+    /**
+     * Reads a Reading entry by its UUID.
+     *
+     * @param id          UUID of the Reading to retrieve
+     * @param customerDao DAO for customer lookup
+     * @return Reading object if found, null otherwise
+     * @throws SQLException if reading fails
+     */
     public Reading readReading(UUID id, CustomerDao customerDao) throws SQLException {
         String sql = "SELECT * FROM reading WHERE id = ?";
         try (PreparedStatement pst = connection.prepareStatement(sql)) {
@@ -97,6 +130,13 @@ public class ReadingDao {
         return null;
     }
 
+    /**
+     * Reads all Reading entries from the database.
+     *
+     * @param customerDao DAO for customer lookup
+     * @return List of all Reading objects
+     * @throws SQLException if reading fails
+     */
     public List<Reading> readAllReadings(CustomerDao customerDao) throws SQLException {
         List<Reading> readings = new ArrayList<>();
         String sql = "SELECT * FROM reading";
@@ -113,6 +153,17 @@ public class ReadingDao {
         return readings;
     }
 
+    /**
+     * Retrieves a list of Readings filtered by optional parameters.
+     *
+     * @param customerDao DAO for customer lookup
+     * @param customerId  Optional UUID of the Customer to filter by
+     * @param startDate   Optional start date for date_of_reading filter
+     * @param endDate     Optional end date for date_of_reading filter
+     * @param kindOfMeter Optional kind of meter to filter by
+     * @return List of Reading objects matching the filters
+     * @throws SQLException if retrieval fails
+     */
     public List<Reading> getFilteredReadings(CustomerDao customerDao, UUID customerId, LocalDate startDate, LocalDate endDate, String kindOfMeter) throws SQLException {
         StringBuilder sqlBaseQuery = new StringBuilder("SELECT * FROM reading WHERE 1=1");
         List<Reading> readings = new ArrayList<>();
@@ -149,6 +200,15 @@ public class ReadingDao {
         return readings;
     }
 
+    /**
+     * Updates an existing Reading entry in the database.
+     *
+     * @param uuid        UUID of the Reading to update
+     * @param reading     Reading object with updated data
+     * @param customerDao DAO for customer lookup
+     * @return Updated Reading object
+     * @throws SQLException if update fails or Reading not found
+     */
     public Reading updateReading(UUID uuid, Reading reading, CustomerDao customerDao) throws SQLException {
         String sql = """
                     UPDATE reading SET customer_id = ?, date_of_reading = ?, kind_of_meter = ?,
@@ -169,12 +229,19 @@ public class ReadingDao {
                 throw new SQLException("Reading not found: " + uuid);
             }
 
+            // Return the updated Reading from DB
             return this.readReading(uuid, customerDao);
         } catch (Exception e) {
             throw new SQLException(e);
         }
     }
 
+    /**
+     * Deletes a Reading entry from the database by its UUID.
+     *
+     * @param id UUID of the Reading to delete
+     * @throws SQLException if deletion fails
+     */
     public void deleteReading(UUID id) throws SQLException {
         String sql = "DELETE FROM reading WHERE id = ?";
         try (PreparedStatement pst = connection.prepareStatement(sql)) {

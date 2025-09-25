@@ -20,12 +20,23 @@ public class ReadingController {
     private final ReadingDao readingDao;
     private final CustomerDao customerDao;
 
+    /**
+     * Initializes the controller with DAOs using a database connection.
+     *
+     * @param dbConnection Database connection provider
+     * @throws SQLException if the connection is invalid
+     */
     public ReadingController(IDatabaseConnection dbConnection) throws SQLException {
         Connection connection = dbConnection.getConnection();
         this.customerDao = new CustomerDao(connection);
         this.readingDao = new ReadingDao(connection);
     }
 
+    /**
+     * Registers all REST endpoints for Reading operations.
+     *
+     * @param app Javalin application instance
+     */
     public void registerRoutes(Javalin app) {
         app.get("/readings/{uuid}", this::getReadingByUuid);
         //app.get("/readings", this::getAllReadings);
@@ -35,12 +46,26 @@ public class ReadingController {
         app.delete("/readings/{uuid}", this::deleteReading);
     }
 
-    //Helper Method for UUID Parsing
+    /**
+     * Parses UUID from path parameter.
+     *
+     * @param ctx Javalin context
+     * @return UUID from path
+     * @throws IllegalArgumentException if format is invalid
+     */
     private UUID parseUuid(Context ctx) {
         return UUID.fromString(ctx.pathParam("uuid"));
     }
 
-    //Helper Method for Date Parsing
+    /**
+     * Parses date from query parameter or returns default.
+     *
+     * @param ctx          Javalin context
+     * @param paramName    Name of query parameter
+     * @param defaultValue Default date if missing
+     * @return Parsed LocalDate
+     * @throws IllegalArgumentException if format is invalid
+     */
     private LocalDate parseDate(Context ctx, String paramName, LocalDate defaultValue) {
         String dateParam = ctx.queryParam(paramName);
         if (dateParam == null || dateParam.isEmpty()) {
@@ -55,13 +80,25 @@ public class ReadingController {
         }
     }
 
-    //Helper Method for JSON-Schema Validation
+    /**
+     * Validates object against JSON schema.
+     *
+     * @param obj        Object to validate
+     * @param schemaName Name of schema file
+     * @param ctx        Javalin context
+     */
     private void validateJsonSchema(Object obj, String schemaName, Context ctx) {
         SchemaValidator validator = new SchemaValidator();
         validator.validateSchema(new JSONObject(obj), schemaName, ctx);
     }
 
-    //Helper Method for Error Handling 404
+    /**
+     * Handles 404 error if Reading not found.
+     *
+     * @param ctx     Javalin context
+     * @param reading Reading object
+     * @return true if not found, false otherwise
+     */
     private boolean handleReadingNotFound(Context ctx, Reading reading) {
         if (reading == null) {
             ctx.status(404);
@@ -71,6 +108,12 @@ public class ReadingController {
         return false;
     }
 
+    /**
+     * Handles GET /readings/{uuid}: Returns a single Reading by UUID.
+     *
+     * @param ctx Javalin context
+     * @throws SQLException if database error occurs
+     */
     private void getReadingByUuid(Context ctx) throws SQLException {
         UUID uuid = parseUuid(ctx);
         Reading reading = readingDao.readReading(uuid, customerDao);
@@ -80,6 +123,12 @@ public class ReadingController {
         ctx.status(200);
     }
 
+    /**
+     * Handles GET /readings: Returns filtered list of Readings.
+     *
+     * @param ctx Javalin context
+     * @throws SQLException if database error occurs
+     */
     private void getReadingsByFilters(Context ctx) throws SQLException {
         UUID customerId = null;
         String customerParam = ctx.queryParam("customer");
@@ -109,6 +158,11 @@ public class ReadingController {
         ctx.status(200);
     }
 
+    /**
+     * Handles POST /readings: Creates a new Reading.
+     *
+     * @param ctx Javalin context
+     */
     private void postReading(Context ctx) {
         Reading reading = ctx.bodyAsClass(Reading.class);
         validateJsonSchema(reading, "reading.json", ctx);
@@ -123,6 +177,12 @@ public class ReadingController {
         }
     }
 
+    /**
+     * Handles PUT /readings/{uuid}: Updates an existing Reading.
+     *
+     * @param ctx Javalin context
+     * @throws SQLException if database error occurs
+     */
     private void putReading(Context ctx) throws SQLException {
         UUID uuid = parseUuid(ctx);
         Reading existingReading = readingDao.readReading(uuid, customerDao);
@@ -146,6 +206,12 @@ public class ReadingController {
         ctx.result("Reading updated successfully");
     }
 
+    /**
+     * Handles DELETE /readings/{uuid}: Deletes a Reading by UUID.
+     *
+     * @param ctx Javalin context
+     * @throws SQLException if database error occurs
+     */
     private void deleteReading(Context ctx) throws SQLException {
         UUID uuid = parseUuid(ctx);
         Reading reading = readingDao.readReading(uuid, customerDao);

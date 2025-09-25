@@ -20,16 +20,27 @@ import swm.database.IDatabaseConnection;
 
 
 public class CustomerController {
+
     private final CustomerDao customerDao;
     private final ReadingDao readingDao;
 
-
+    /**
+     * Initializes the controller with DAOs using a database connection.
+     *
+     * @param dbConnection Database connection provider
+     * @throws SQLException if the connection is invalid
+     */
     public CustomerController(IDatabaseConnection dbConnection) throws SQLException {
         Connection connection = dbConnection.getConnection();
         this.customerDao = new CustomerDao(connection);
         this.readingDao = new ReadingDao(connection);
     }
 
+    /**
+     * Registers all REST endpoints for customer operations.
+     *
+     * @param app Javalin application instance
+     */
     public void registerRoutes(Javalin app) {
         app.post("/customers", this::createCustomer);
         app.put("/customers", this::updateCustomer);
@@ -38,7 +49,13 @@ public class CustomerController {
         app.delete("/customers/{uuid}", this::deleteCustomer);
     }
 
-    //helper methods
+    /**
+     * Parses the UUID from the path parameter.
+     *
+     * @param ctx Javalin context
+     * @return UUID from the path
+     * @throws BadRequestResponse if the format is invalid
+     */
     private UUID parseUuid(Context ctx) {
         String raw = ctx.pathParam("uuid");
         try {
@@ -48,11 +65,26 @@ public class CustomerController {
         }
     }
 
+    /**
+     * Validates a JSON object against a specified schema.
+     *
+     * @param obj        JSON object to validate
+     * @param schemaName Name of the schema file
+     * @param ctx        Javalin context for error handling
+     * @throws ValidationException if validation fails
+     */
     private void validateJsonSchema(Object obj, String schemaName, Context ctx) {
         SchemaValidator validator = new SchemaValidator();
         validator.validateSchema(new JSONObject(obj), schemaName, ctx);
     }
 
+    /**
+     * Handles the case when a customer is not found.
+     *
+     * @param ctx      Javalin context
+     * @param customer Customer object to check
+     * @return true if customer is null and response is set, false otherwise
+     */
     private boolean handleCustomerNotFound(Context ctx, Customer customer) {
         if (customer == null) {
             ctx.status(404).result("Customer not found");
@@ -61,6 +93,11 @@ public class CustomerController {
         return false;
     }
 
+    /**
+     * Handles POST /customers: Creates a new customer.
+     *
+     * @param ctx Javalin context
+     */
     private void createCustomer(Context ctx) {
         try {
             //Liest den JSON-Request-Body und wandelt ihn in ein JSONObject um.
@@ -76,7 +113,7 @@ public class CustomerController {
             //Extrahiert das eigentliche Kundenobjekt aus dem JSON unter dem Schlüssel "customer"
             JSONObject jsonCustomer = jsonObject.getJSONObject("customer");
 
-            if (!jsonCustomer.has("gender") || jsonCustomer.isNull("gender")){
+            if (!jsonCustomer.has("gender") || jsonCustomer.isNull("gender")) {
                 ctx.status(400).result("Invalid customer object -> gender is null");
                 return;
             }
@@ -91,7 +128,7 @@ public class CustomerController {
             customer.setLastName(jsonCustomer.getString("lastName"));
             try {
                 customer.setGender(Customer.Gender.valueOf(jsonCustomer.getString("gender")));
-            }catch (IllegalArgumentException e){
+            } catch (IllegalArgumentException e) {
                 ctx.status(400).result("Invalid customer object -> invalid gender");
                 return;
             }
@@ -111,6 +148,11 @@ public class CustomerController {
         }
     }
 
+    /**
+     * Handles PUT /customers: Updates an existing customer.
+     *
+     * @param ctx Javalin context
+     */
     private void updateCustomer(Context ctx) {
         try {
             JSONObject jsonObject = new JSONObject(ctx.body());
@@ -149,7 +191,7 @@ public class CustomerController {
             updatedCustomer.setLastName(customerJson.getString("lastName"));
             try {
                 updatedCustomer.setGender(Customer.Gender.valueOf(customerJson.getString("gender")));
-            }catch (IllegalArgumentException e){
+            } catch (IllegalArgumentException e) {
                 ctx.status(400).result("Invalid customer object -> invalid gender");
                 return;
             }
@@ -167,6 +209,11 @@ public class CustomerController {
         }
     }
 
+    /**
+     * Handles GET /customers: Retrieves all customers.
+     *
+     * @param ctx Javalin context
+     */
     private void readAllCustomers(Context ctx) {
         try {
             List<Customer> customerList = customerDao.readAllCustomers();
@@ -201,6 +248,12 @@ public class CustomerController {
         }
     }
 
+    /**
+     * Handles GET /customers/{uuid}: Retrieves a specific customer by UUID.
+     *
+     * @param ctx Javalin context
+     * @throws SQLException if a database error occurs
+     */
     private void readCustomer(Context ctx) throws SQLException {
         UUID id = parseUuid(ctx); // wirft BadRequestResponse -> Javalin liefert 400
 
@@ -226,8 +279,12 @@ public class CustomerController {
         ctx.status(200).json(jsonObject.toMap());
     }
 
-
-
+    /**
+     * Handles DELETE /customers/{uuid}: Deletes a specific customer by UUID.
+     *
+     * @param ctx Javalin context
+     * @throws SQLException if a database error occurs
+     */
     private void deleteCustomer(Context ctx) throws SQLException {
         UUID id = parseUuid(ctx); // wirft BadRequestResponse -> 400
 
@@ -308,8 +365,5 @@ public class CustomerController {
 
         ctx.status(200).json(responseJson.toMap());
     }
-
-
-
 }
 

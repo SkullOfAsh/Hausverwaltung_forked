@@ -11,8 +11,15 @@ import java.util.Properties;
 import java.io.FileInputStream;
 
 public class DatabaseConnection implements IDatabaseConnection {
+
     private Connection connection;
 
+    /**
+     * Retrieves the current database connection, opening a new one if necessary.
+     *
+     * @return Active database connection
+     * @throws SQLException if connection fails
+     */
     @Override
     public Connection getConnection() throws SQLException {
         if (connection == null || connection.isClosed()) {
@@ -22,6 +29,12 @@ public class DatabaseConnection implements IDatabaseConnection {
         return connection;
     }
 
+    /**
+     * Opens a database connection using properties from the given file.
+     *
+     * @param filename Path to properties file
+     * @throws SQLException if connection fails
+     */
     @Override
     public void openConnection(String filename) throws SQLException {
         Properties prop = new Properties();
@@ -40,6 +53,9 @@ public class DatabaseConnection implements IDatabaseConnection {
         connection = DriverManager.getConnection(url, username, password);
     }
 
+    /**
+     * Creates all database tables by executing the SQL script.
+     */
     @Override
     public void createAllTables() {
         try {
@@ -49,6 +65,9 @@ public class DatabaseConnection implements IDatabaseConnection {
         }
     }
 
+    /**
+     * Removes all database tables by executing the SQL script.
+     */
     @Override
     public void removeAllTables() {
         try {
@@ -58,6 +77,10 @@ public class DatabaseConnection implements IDatabaseConnection {
         }
     }
 
+    /**
+     * Truncates all database tables by executing the SQL script.
+     * Temporarily disables foreign key checks to avoid constraint violations.
+     */
     @Override
     public void truncateAllTables() {
         try {
@@ -69,6 +92,11 @@ public class DatabaseConnection implements IDatabaseConnection {
         }
     }
 
+    /**
+     * Closes the database connection if it is open.
+     *
+     * @throws SQLException if closing, the connection fails
+     */
     @Override
     public void closeConnection() throws SQLException {
         if (connection != null) {

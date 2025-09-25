@@ -12,10 +12,21 @@ public class CustomerDao {
 
     private final Connection connection;
 
+    /**
+     * Initializes the DAO with a valid database connection.
+     *
+     * @param connection Active SQL connection
+     */
     public CustomerDao(Connection connection) {
         this.connection = connection;
     }
 
+    /**
+     * Creates a new customer entry in the database.
+     *
+     * @param customer Customer object to create
+     * @throws SQLException if creation fails
+     */
     public void createCustomer(Customer customer) throws SQLException {
         String sql = "INSERT INTO customer (id, first_name, last_name, gender, birth_date) VALUES (?, ?, ?, ?, ?)";
         try (PreparedStatement pst = connection.prepareStatement(sql)) {
@@ -34,6 +45,13 @@ public class CustomerDao {
         }
     }
 
+    /**
+     * Reads a customer entry by its UUID.
+     *
+     * @param id UUID of the customer
+     * @return Customer object or null if not found
+     * @throws SQLException if database error occurs
+     */
     public Customer readCustomer(UUID id) throws SQLException {
         String sql = "SELECT * FROM customer WHERE id = ?";
         try (PreparedStatement pst = connection.prepareStatement(sql)) {
@@ -59,6 +77,12 @@ public class CustomerDao {
         return null;
     }
 
+    /**
+     * Reads all customer entries from the database.
+     *
+     * @return List of Customer objects
+     * @throws SQLException if database error occurs
+     */
     public List<Customer> readAllCustomers() throws SQLException {
         List<Customer> customers = new ArrayList<>();
         String sql = "SELECT * FROM customer";
@@ -85,6 +109,12 @@ public class CustomerDao {
         return customers;
     }
 
+    /**
+     * Updates an existing customer entry.
+     *
+     * @param customer Updated Customer object
+     * @throws SQLException if update fails
+     */
     public void updateCustomer(Customer customer) throws SQLException {
         String sql = "UPDATE customer SET first_name = ?, last_name = ?, gender = ?, birth_date = ? WHERE id = ?";
         try (PreparedStatement pst = connection.prepareStatement(sql)) {
@@ -104,6 +134,12 @@ public class CustomerDao {
         }
     }
 
+    /**
+     * Deletes a customer entry by its UUID.
+     *
+     * @param customerId UUID of the customer to delete
+     * @throws SQLException if deletion fails
+     */
     public void deleteCustomer(UUID customerId) throws SQLException {
         String sql = "UPDATE reading SET customer_id = NULL where customer_id = ?";
 
