@@ -1,4 +1,4 @@
-package swm.Reading;
+package swm.reading;
 
 import swm.customer.Customer;
 import swm.customer.CustomerDao;

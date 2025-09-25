@@ -1,7 +1,7 @@
 package swm.server;
 
 import io.javalin.Javalin;
-import swm.Reading.ReadingController;
+import swm.reading.ReadingController;
 import swm.customer.CustomerController;
 import swm.customer.ImportExportRest;
 import swm.database.DatabaseConnection;

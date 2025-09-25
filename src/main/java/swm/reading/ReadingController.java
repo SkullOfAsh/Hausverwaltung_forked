@@ -1,4 +1,4 @@
-package swm.Reading;
+package swm.reading;
 
 import io.javalin.Javalin;
 import io.javalin.http.Context;
@@ -6,7 +6,6 @@ import org.json.JSONObject;
 import swm.customer.CustomerDao;
 
 import java.sql.Connection;
-import java.sql.Date;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;

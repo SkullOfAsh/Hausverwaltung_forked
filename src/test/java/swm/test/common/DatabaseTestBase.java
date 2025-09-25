@@ -1,4 +1,4 @@
-package swm.test;
+package swm.test.common;
 
 import org.junit.jupiter.api.*;
 import swm.Util.SqlUtils;

@@ -4,8 +4,8 @@ import io.javalin.Javalin;
 import io.javalin.http.BadRequestResponse;
 import org.everit.json.schema.ValidationException;
 import org.json.*;
-import swm.Reading.Reading;
-import swm.Reading.ReadingDao;
+import swm.reading.Reading;
+import swm.reading.ReadingDao;
 
 import java.sql.Connection;
 import java.sql.SQLException;

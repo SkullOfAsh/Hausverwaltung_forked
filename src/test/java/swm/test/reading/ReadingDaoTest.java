@@ -1,12 +1,13 @@
-package swm.test;
+package swm.test.reading;
 
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.Nested;
 
-import swm.Reading.Reading;
-import swm.Reading.ReadingDao;
+import swm.reading.Reading;
+import swm.reading.ReadingDao;
 import swm.customer.Customer;
 import swm.customer.CustomerDao;
+import swm.test.common.DatabaseTestBase;
 
 import java.sql.Connection;
 import java.sql.SQLException;

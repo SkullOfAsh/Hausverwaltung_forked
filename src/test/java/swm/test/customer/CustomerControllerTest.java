@@ -1,14 +1,15 @@
-package swm.test;
+package swm.test.customer;
 
 import io.javalin.Javalin;
 import io.restassured.RestAssured;
 import org.junit.jupiter.api.*;
-import swm.Reading.Reading;
-import swm.Reading.ReadingDao;
+import swm.reading.Reading;
+import swm.reading.ReadingDao;
 import swm.customer.Customer;
 import swm.customer.CustomerController;
 import swm.customer.CustomerDao;
 import swm.database.IDatabaseConnection;
+import swm.test.common.DatabaseTestBase;
 
 import java.sql.*;
 import java.time.LocalDate;

@@ -1,7 +1,8 @@
-package swm.test;
+package swm.test.database;
 
 import org.junit.jupiter.api.*;
 import swm.database.DatabaseConnection;
+import swm.test.common.DatabaseTestBase;
 
 import java.sql.Connection;
 import java.sql.SQLException;
