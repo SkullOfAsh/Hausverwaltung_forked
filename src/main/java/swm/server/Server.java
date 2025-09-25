@@ -15,8 +15,6 @@ public class Server {
         startServer("http://localhost:8080/");
     }
 
-    //TODO: dark & whitemode
-    //TODO: import Schnittstelle SICHERSTELLEN DASS KLAPPT WENN UUID BEREITS VORHANDEN!!
     public static void startServer(String url) throws SQLException {
         IDatabaseConnection dbConnection = new DatabaseConnection();
         dbConnection.openConnection("src/main/resources/db.properties");
@@ -51,7 +49,6 @@ public class Server {
     }
 
     public static void stopServer() {
-        // Logic to stop the server
         System.out.println("Server stopped.");
     }
 }

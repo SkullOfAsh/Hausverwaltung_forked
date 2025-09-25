@@ -23,8 +23,6 @@ public class CustomerDaoTest extends DatabaseTestBase {
     private CustomerDao customerDao;
     private ReadingDao readingDao;
 
-
-
     @BeforeAll
     void setUpDatabase() throws SQLException {
         connection = DatabaseTestBase.getConnection();
@@ -34,15 +32,14 @@ public class CustomerDaoTest extends DatabaseTestBase {
 
     @BeforeEach
     void clearTables() throws SQLException {
-        try(Statement st = connection.createStatement()){
+        try (Statement st = connection.createStatement()) {
             st.execute("DELETE FROM reading");
             st.execute("DELETE FROM customer");
         }
     }
 
-
     @AfterAll
-    static void customerTestsFinish(){
+    static void customerTestsFinish() {
         System.out.println("CustomerDao testing finished!");
     }
 
@@ -64,19 +61,18 @@ public class CustomerDaoTest extends DatabaseTestBase {
             customer.setFirstName("Falk");
             customer.setLastName("Penzkirschner");
             customer.setGender(Customer.Gender.M);
-            customer.setBirthDate(LocalDate.of(2003,5,1));
+            customer.setBirthDate(LocalDate.of(2003, 5, 1));
 
             customerDao.createCustomer(customer);
 
             Customer getCustomer = customerDao.readCustomer(uuid);
 
-            assertNotNull(getCustomer,"Customer should not be null");
+            assertNotNull(getCustomer, "Customer should not be null");
             assertEquals(uuid, getCustomer.getId(), "Object id and DB id should match");
             assertEquals("Falk", getCustomer.getFirstName(), "Object firstName and DB firstName should match");
             assertEquals("Penzkirschner", getCustomer.getLastName(), "Object lastName and DB lastName should match");
             assertEquals(Customer.Gender.M, getCustomer.getGender(), "Object gender and DB gender should match");
             assertEquals(LocalDate.of(2003, 5, 1), getCustomer.getBirthDate(), "Object date and DB date should match");
-
         }
 
         @Test
@@ -112,17 +108,17 @@ public class CustomerDaoTest extends DatabaseTestBase {
             customer.setFirstName("Falk");
             customer.setLastName("Penzkirschner");
             customer.setGender(Customer.Gender.M);
-            customer.setBirthDate(LocalDate.of(2003,5,1));
+            customer.setBirthDate(LocalDate.of(2003, 5, 1));
 
             customerDao.createCustomer(customer);
 
             Customer getCustomer = customerDao.readCustomer(uuid);
 
-            assertEquals(uuid, getCustomer.getId(),"Object id and DB id should match");
-            assertEquals("Falk", getCustomer.getFirstName(),"Object firstName and DB firstName should match");
-            assertEquals("Penzkirschner", getCustomer.getLastName(),"Object lastName and DB lastName should match");
-            assertEquals(Customer.Gender.M, getCustomer.getGender(),"Object gender and DB gender should match");
-            assertEquals(LocalDate.of(2003, 5, 1), getCustomer.getBirthDate(),"Object date and DB date should match");
+            assertEquals(uuid, getCustomer.getId(), "Object id and DB id should match");
+            assertEquals("Falk", getCustomer.getFirstName(), "Object firstName and DB firstName should match");
+            assertEquals("Penzkirschner", getCustomer.getLastName(), "Object lastName and DB lastName should match");
+            assertEquals(Customer.Gender.M, getCustomer.getGender(), "Object gender and DB gender should match");
+            assertEquals(LocalDate.of(2003, 5, 1), getCustomer.getBirthDate(), "Object date and DB date should match");
         }
 
         @Test
@@ -135,13 +131,13 @@ public class CustomerDaoTest extends DatabaseTestBase {
             customer.setFirstName("Falk");
             customer.setLastName("Penzkirschner");
             customer.setGender(Customer.Gender.M);
-            customer.setBirthDate(LocalDate.of(2003,5,1));
+            customer.setBirthDate(LocalDate.of(2003, 5, 1));
 
             customerDao.createCustomer(customer);
 
             Customer getCustomer = customerDao.readCustomer(uuid2);
 
-            assertNull(getCustomer,"Customer should be null");
+            assertNull(getCustomer, "Customer should be null");
         }
 
         @Test
@@ -169,20 +165,20 @@ public class CustomerDaoTest extends DatabaseTestBase {
             customer.setFirstName("Falk");
             customer.setLastName("Penzkirschner");
             customer.setGender(Customer.Gender.M);
-            customer.setBirthDate(LocalDate.of(2003,5,1));
+            customer.setBirthDate(LocalDate.of(2003, 5, 1));
 
             customerDao.createCustomer(customer);
 
             List<Customer> customerList = customerDao.readAllCustomers();
 
-            assertEquals(1, customerList.size(),"CustomerList Size should be 1");
+            assertEquals(1, customerList.size(), "CustomerList Size should be 1");
 
             Customer firstCustomer = customerList.getFirst();
-            assertEquals(uuid, firstCustomer.getId(),"Object id and DB id should match");
-            assertEquals("Falk", firstCustomer.getFirstName(),"Object firstName and DB firstName should match");
-            assertEquals("Penzkirschner", firstCustomer.getLastName(),"Object lastName and DB lastName should match");
-            assertEquals(Customer.Gender.M, firstCustomer.getGender(),"Object gender and DB gender should match");
-            assertEquals(LocalDate.of(2003, 5, 1), firstCustomer.getBirthDate(),"Object date and DB date should match");
+            assertEquals(uuid, firstCustomer.getId(), "Object id and DB id should match");
+            assertEquals("Falk", firstCustomer.getFirstName(), "Object firstName and DB firstName should match");
+            assertEquals("Penzkirschner", firstCustomer.getLastName(), "Object lastName and DB lastName should match");
+            assertEquals(Customer.Gender.M, firstCustomer.getGender(), "Object gender and DB gender should match");
+            assertEquals(LocalDate.of(2003, 5, 1), firstCustomer.getBirthDate(), "Object date and DB date should match");
 
         }
 
@@ -191,7 +187,7 @@ public class CustomerDaoTest extends DatabaseTestBase {
         void readAllCustomersTest_emptyList() throws SQLException {
             List<Customer> customerList = customerDao.readAllCustomers();
 
-            assertTrue(customerList.isEmpty(),"CustomerList should be empty");
+            assertTrue(customerList.isEmpty(), "CustomerList should be empty");
         }
 
         @Test
@@ -219,7 +215,7 @@ public class CustomerDaoTest extends DatabaseTestBase {
             customer.setFirstName("Falk");
             customer.setLastName("Penzkirschner");
             customer.setGender(Customer.Gender.M);
-            customer.setBirthDate(LocalDate.of(2003,5,1));
+            customer.setBirthDate(LocalDate.of(2003, 5, 1));
 
             customerDao.createCustomer(customer);
 
@@ -230,11 +226,11 @@ public class CustomerDaoTest extends DatabaseTestBase {
             Customer getCustomer = customerDao.readCustomer(uuid);
 
             //assertNotNull(getCustomer);
-            assertEquals(uuid, getCustomer.getId(),"Object id and DB id should match");
-            assertEquals("Cemalettin", getCustomer.getFirstName(),"FirstName should be changed to Cemalettin");
-            assertEquals("Penzkirschner", getCustomer.getLastName(),"Object lastName and DB lastName should match");
-            assertEquals(Customer.Gender.M, getCustomer.getGender(),"Object gender and DB gender should match");
-            assertEquals(LocalDate.of(2003, 5, 1), getCustomer.getBirthDate(),"Object date and DB date should match");
+            assertEquals(uuid, getCustomer.getId(), "Object id and DB id should match");
+            assertEquals("Cemalettin", getCustomer.getFirstName(), "FirstName should be changed to Cemalettin");
+            assertEquals("Penzkirschner", getCustomer.getLastName(), "Object lastName and DB lastName should match");
+            assertEquals(Customer.Gender.M, getCustomer.getGender(), "Object gender and DB gender should match");
+            assertEquals(LocalDate.of(2003, 5, 1), getCustomer.getBirthDate(), "Object date and DB date should match");
         }
 
         @Test
@@ -246,7 +242,7 @@ public class CustomerDaoTest extends DatabaseTestBase {
             customer.setFirstName("Falk");
             customer.setLastName("Penzkirschner");
             customer.setGender(Customer.Gender.M);
-            customer.setBirthDate(LocalDate.of(2003,5,1));
+            customer.setBirthDate(LocalDate.of(2003, 5, 1));
 
             customer.setFirstName("Cemalettin");
 
@@ -254,7 +250,7 @@ public class CustomerDaoTest extends DatabaseTestBase {
 
             Customer getCustomer = customerDao.readCustomer(uuid);
 
-            assertNull(getCustomer,"Customer should be null");
+            assertNull(getCustomer, "Customer should be null");
         }
 
         @Test
@@ -271,7 +267,7 @@ public class CustomerDaoTest extends DatabaseTestBase {
                 customer.setFirstName("Falk");
                 customer.setLastName("Penzkirschner");
                 customer.setGender(Customer.Gender.M);
-                customer.setBirthDate(LocalDate.of(2003,5,1));
+                customer.setBirthDate(LocalDate.of(2003, 5, 1));
 
                 customerDao.updateCustomer(customer);
 
@@ -293,7 +289,7 @@ public class CustomerDaoTest extends DatabaseTestBase {
             customer.setFirstName("Falk");
             customer.setLastName("Penzkirschner");
             customer.setGender(Customer.Gender.M);
-            customer.setBirthDate(LocalDate.of(2003,5,1));
+            customer.setBirthDate(LocalDate.of(2003, 5, 1));
 
             customerDao.createCustomer(customer);
 
@@ -301,9 +297,7 @@ public class CustomerDaoTest extends DatabaseTestBase {
 
             List<Customer> customerList = customerDao.readAllCustomers();
 
-            assertEquals(0, customerList.size(),"CustomerList Size should be 0");
-
-
+            assertEquals(0, customerList.size(), "CustomerList Size should be 0");
         }
 
         @Test
@@ -315,15 +309,15 @@ public class CustomerDaoTest extends DatabaseTestBase {
             customer.setFirstName("Falk");
             customer.setLastName("Penzkirschner");
             customer.setGender(Customer.Gender.M);
-            customer.setBirthDate(LocalDate.of(2003,5,1));
+            customer.setBirthDate(LocalDate.of(2003, 5, 1));
             customerDao.createCustomer(customer);
 
             UUID uuid2 = UUID.randomUUID();
             customerDao.deleteCustomer(uuid2);
 
             List<Customer> customerList = customerDao.readAllCustomers();
-            assertEquals(1, customerList.size(),"CustomerList Size should be 1");
-            assertEquals(uuid, customerList.getFirst().getId(),"Existing IDs should be equal");
+            assertEquals(1, customerList.size(), "CustomerList Size should be 1");
+            assertEquals(uuid, customerList.getFirst().getId(), "Existing IDs should be equal");
         }
 
         @Test

@@ -61,11 +61,8 @@ public class DatabaseConnection implements IDatabaseConnection {
     @Override
     public void truncateAllTables() {
         try {
-            // Disable foreign key checks to allow truncation
             SqlUtils.executeSqlFile(getConnection(), "sql/foreignKeyOff.sql");
-            // Truncate all tables
             SqlUtils.executeSqlFile(getConnection(), "sql/truncateAllTables.sql");
-            // Re-enable foreign key checks
             SqlUtils.executeSqlFile(getConnection(), "sql/foreignKeyOn.sql");
         } catch (Exception e) {
             System.out.println("Error truncating tables: " + e.getMessage());
