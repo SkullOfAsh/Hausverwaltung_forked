@@ -16,8 +16,8 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-@TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
+// @TestInstance(PER_CLASS) → reuse the same test class instance for all tests (non-static @BeforeAll/@AfterAll)
 public class CustomerDaoTest extends DatabaseTestBase {
     private Connection connection;
     private CustomerDao customerDao;

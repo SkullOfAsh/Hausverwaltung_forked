@@ -3,7 +3,11 @@ package swm.reading;
 import swm.customer.Customer;
 import swm.customer.CustomerDao;
 
-import java.sql.*;
+import java.sql.Connection;
+import java.sql.Date;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -32,7 +36,7 @@ public class ReadingDao {
      *
      * @param rs          SQL result set
      * @param customerDao DAO for customer lookup
-     * @return Reading object mapped from result set
+     * @return Reading object mapped from a result set
      * @throws SQLException if mapping fails
      */
     private Reading mapResultSetToReading(ResultSet rs, CustomerDao customerDao) throws SQLException {
@@ -71,7 +75,7 @@ public class ReadingDao {
     public Reading createReading(Reading reading, CustomerDao customerDao) throws SQLException {
         UUID readingUuid = reading.getId() != null ? reading.getId() : UUID.randomUUID();
 
-        UUID customerUuid = null;
+        UUID customerUuid;
         if (reading.getCustomer() == null || reading.getCustomer().getId() == null) {
             // Create new customer if not present
             Customer customer = new Customer();

@@ -14,6 +14,11 @@ public abstract class DatabaseTestBase {
 
     protected static Connection connection;
 
+    /**
+     * Initializes the database connection and sets up the test database before all tests.
+     *
+     * @throws Exception if loading properties or database setup fails
+     */
     @BeforeAll
     static void globalSetup() throws Exception {
         String filename = "src/test/resources/db_test.properties";
@@ -38,11 +43,21 @@ public abstract class DatabaseTestBase {
         SqlUtils.executeSqlFile(connection, "sql/foreignKeyOn.sql");
     }
 
+    /**
+     * Closes the database connection after all tests have finished.
+     *
+     * @throws Exception if closing, the connection fails
+     */
     @AfterAll
     static void globalTeardown() throws Exception {
         connection.close();
     }
 
+    /**
+     * Returns the shared database connection for use in derived test classes.
+     *
+     * @return the database connection
+     */
     public static Connection getConnection() {
         return connection;
     }

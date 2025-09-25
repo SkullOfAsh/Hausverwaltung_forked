@@ -16,7 +16,6 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
-@TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 public class ReadingDaoTest extends DatabaseTestBase {
     private Connection connection;
@@ -213,10 +212,7 @@ public class ReadingDaoTest extends DatabaseTestBase {
 
         @Test
         void getFiltered_noMatches() throws SQLException {
-            List<Reading> result = readingDao.getFilteredReadings(
-                    customerDao, customer.getId(),
-                    LocalDate.of(2025, 1, 1), LocalDate.of(2025, 12, 31),
-                    "WASSER");
+            List<Reading> result = readingDao.getFilteredReadings(customerDao, customer.getId(), LocalDate.of(2025, 1, 1), LocalDate.of(2025, 12, 31), "WASSER");
             Assertions.assertTrue(result.isEmpty());
         }
     }
@@ -237,7 +233,7 @@ public class ReadingDaoTest extends DatabaseTestBase {
         @Test
         void throwsWhenUpdatingNonExisting() throws SQLException {
             Customer c = createTestCustomer("NoExist");
-            Reading r = createTestReading(c, "Ghost");
+            Reading r = createTestReading(c, "NotExist");
 
             Assertions.assertThrows(SQLException.class, () -> {
                 readingDao.updateReading(UUID.randomUUID(), r, customerDao);
