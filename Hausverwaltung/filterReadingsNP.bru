@@ -1,0 +1,15 @@
+meta {
+  name: filterReadingsNP
+  type: http
+  seq: 12
+}
+
+get {
+  url: {{protocol}}{{baseUri}}{{port}}/readings
+  body: none
+  auth: inherit
+}
+
+settings {
+  encodeUrl: true
+}
