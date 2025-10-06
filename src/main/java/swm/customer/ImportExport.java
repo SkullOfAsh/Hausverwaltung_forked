@@ -16,9 +16,7 @@ import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.UUID;
+import java.util.*;
 
 public class ImportExport {
     private final CustomerDao customerDao;
@@ -34,12 +32,12 @@ public class ImportExport {
             List<Customer> customers;
 
             switch (format.toLowerCase()) {
-                case "json":
-                    customers = importJson(file);
-                    break;
-                case "xml":
-                    customers = importXml(file);
-                    break;
+//                case "json":
+//                    customers = importJson(file);
+//                    break;
+//                case "xml":
+//                    customers = importXml(file);
+//                    break;
                 case "csv":
                     customers = importCsv(file);
                     break;
@@ -77,20 +75,20 @@ public class ImportExport {
         }
     }
 
-    private List<Customer> importJson(File file) throws IOException {
-        ObjectMapper mapper = new ObjectMapper();
-        mapper.registerModule(new JavaTimeModule());
-        //change dates to readable Strings
-        mapper.configure(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS, false);
-        return mapper.readValue(file, new TypeReference<List<Customer>>() {});
-    }
-
-    private List<Customer> importXml(File file) throws IOException {
-        XmlMapper xmlMapper = new XmlMapper();
-        xmlMapper.registerModule(new JavaTimeModule());
-        xmlMapper.configure(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS, false);
-        return xmlMapper.readValue(file, new TypeReference<List<Customer>>() {});
-    }
+//    private List<Customer> importJson(File file) throws IOException {
+//        ObjectMapper mapper = new ObjectMapper();
+//        mapper.registerModule(new JavaTimeModule());
+//        //change dates to readable Strings
+//        mapper.configure(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS, false);
+//        return mapper.readValue(file, new TypeReference<List<Customer>>() {});
+//    }
+//
+//    private List<Customer> importXml(File file) throws IOException {
+//        XmlMapper xmlMapper = new XmlMapper();
+//        xmlMapper.registerModule(new JavaTimeModule());
+//        xmlMapper.configure(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS, false);
+//        return xmlMapper.readValue(file, new TypeReference<List<Customer>>() {});
+//    }
 
     private List<Customer> importCsv(File file) throws IOException {
         CsvMapper csvMapper = new CsvMapper();
@@ -101,45 +99,71 @@ public class ImportExport {
         module.addDeserializer(LocalDate.class, new LocalDateDeserializer(germanFormatter));
         csvMapper.registerModule(module);
 
-        //makes sure that jackson knows the columns
         CsvSchema schema = CsvSchema.builder()
-                .addColumn("id")
-                .addColumn("firstName")
-                .addColumn("lastName")
-                .addColumn("gender")
-                .addColumn("birthDate")
+                .addColumn("UUID")
+                .addColumn("Anrede")
+                .addColumn("Vorname")
+                .addColumn("Nachname")
+                .addColumn("Geburtsdatum")
                 .setUseHeader(true)
-                .setColumnSeparator(';').setReorderColumns(true).build();
+                .setColumnSeparator(';')
+                .setReorderColumns(true)
+                .build();
 
-        //BufferedReader needed for checking BOM -> reads multiple chars
-        try (BufferedReader reader = new BufferedReader(
-                //FileInputStream reads bytes --> InputStreamReader converts bytes to chars (UTF-8)
-                new InputStreamReader(new FileInputStream(file), StandardCharsets.UTF_8))) {
-
-            //remove BOM that was added at export
-            //reader.mark(firstChar) --> BOM ist always at the first position
-            reader.mark(1);
-            int firstChar = reader.read();
-            if (firstChar != 0xFEFF) {
-                reader.reset();
+        String content;
+        try (InputStreamReader isr = new InputStreamReader(new FileInputStream(file), StandardCharsets.UTF_8);
+             BufferedReader br = new BufferedReader(isr)) {
+            StringBuilder sb = new StringBuilder();
+            String line;
+            while ((line = br.readLine()) != null) {
+                sb.append(line).append("\n");
             }
-
-            //orders to create customer out of csv
-            // -> mappingIterator like a normal Iterator for reading csv and creating customer
-            MappingIterator<Customer> mappingIterator = csvMapper.readerFor(Customer.class)
-                    .with(schema).readValues(reader);
-
-            List<Customer> customers = new ArrayList<>();
-            while (mappingIterator.hasNext()) {
-                customers.add(mappingIterator.next());
-            }
-            return customers;
+            content = sb.toString();
         }
 
+        if (content.startsWith("\uFEFF")) {
+            content = content.substring(1);
+        }
+
+        MappingIterator<Map<String, String>> mappingIterator =
+                csvMapper.readerFor(Map.class).with(schema).readValues(content);
+
+        List<Customer> customers = new ArrayList<>();
+        while (mappingIterator.hasNext()) {
+            Map<String, String> row = mappingIterator.next();
+            Customer c = new Customer();
+
+            String uuidStr = row.get("UUID");
+            if (uuidStr != null && !uuidStr.isEmpty()) {
+                c.setId(UUID.fromString(uuidStr));
+            } else {
+                c.setId(UUID.randomUUID());
+            }
+
+            String formOfAddress = row.get("Anrede");
+            if ("Herr".equalsIgnoreCase(formOfAddress)) {
+                c.setGender(Customer.Gender.M);
+            } else if ("Frau".equalsIgnoreCase(formOfAddress)) {
+                c.setGender(Customer.Gender.W);
+            } else if ("Divers".equalsIgnoreCase(formOfAddress)) {
+                c.setGender(Customer.Gender.D);
+            } else {
+                c.setGender(Customer.Gender.U);
+            }
+
+            c.setFirstName(row.get("Vorname"));
+            c.setLastName(row.get("Nachname"));
+
+            String birthDateStr = row.get("Geburtsdatum");
+            if (birthDateStr != null && !birthDateStr.isEmpty()) {
+                c.setBirthDate(LocalDate.parse(birthDateStr, germanFormatter));
+            }
+
+            customers.add(c);
+        }
+
+        return customers;
     }
-
-
-
 
 
     //export methods
@@ -163,10 +187,27 @@ public class ImportExport {
     private String exportCustomersJson(){
         try {
             List<Customer> customers = customerDao.readAllCustomers();
+            List<Map<String, Object>> jsonRows = new ArrayList<>();
+            for (Customer c : customers) {
+                Map<String, Object> row = new LinkedHashMap<>();
+                row.put("UUID", c.getId() != null ? c.getId().toString() : "");
+                row.put("Anrede", switch (c.getGender()) {
+                    case M -> "Herr";
+                    case W -> "Frau";
+                    case D -> "Divers";
+                    case U -> "k.A.";
+                });
+                row.put("Vorname", c.getFirstName());
+                row.put("Nachname", c.getLastName());
+                row.put("Geburtsdatum", c.getBirthDate() != null ?
+                        c.getBirthDate().format(DateTimeFormatter.ofPattern("dd.MM.yyyy")) : "");
+                jsonRows.add(row);
+            }
+
             ObjectMapper jsonMapper = new ObjectMapper();
             jsonMapper.registerModule(new JavaTimeModule());
             //PrettyPrinter for better readability
-            return jsonMapper.writerWithDefaultPrettyPrinter().writeValueAsString(customers);
+            return jsonMapper.writerWithDefaultPrettyPrinter().writeValueAsString(jsonRows);
         } catch (Exception e) {
             throw new RuntimeException(e);
         }
@@ -176,6 +217,23 @@ public class ImportExport {
     private String exportCustomersXml(){
         try{
             List<Customer> customers = customerDao.readAllCustomers();
+            List<Map<String, Object>> xmlRows = new ArrayList<>();
+            for (Customer c : customers) {
+                Map<String, Object> row = new LinkedHashMap<>();
+                row.put("UUID", c.getId() != null ? c.getId().toString() : "");
+                row.put("Anrede", switch (c.getGender()) {
+                    case M -> "Herr";
+                    case W -> "Frau";
+                    case D -> "Divers";
+                    case U -> "k.A.";
+                });
+                row.put("Vorname", c.getFirstName());
+                row.put("Nachname", c.getLastName());
+                row.put("Geburtsdatum", c.getBirthDate() != null ?
+                        c.getBirthDate().format(DateTimeFormatter.ofPattern("dd.MM.yyyy")) : "");
+                xmlRows.add(row);
+            }
+
             XmlMapper xmlMapper = new XmlMapper();
 
             //important! otherwise: year, month and day is each a single birthDate -> xml processing error
@@ -184,11 +242,12 @@ public class ImportExport {
 
             //with(SerializationFeature.INDENT_OUTPUT): important! Otherwise, it can't process ü,ä,ö
             return xmlMapper.writer().withRootName("customers").with(SerializationFeature.INDENT_OUTPUT).
-                    writeValueAsString(customers);
+                    writeValueAsString(xmlRows);
         } catch (Exception e) {
             throw new RuntimeException(e);
         }
     }
+
 
 
     private String exportCustomersCsv(){
@@ -203,21 +262,35 @@ public class ImportExport {
 
             //make sure that each header has a separate column
             CsvSchema schema = CsvSchema.builder()
-                    .addColumn("id")
-                    .addColumn("firstName")
-                    .addColumn("lastName")
-                    .addColumn("gender")
-                    .addColumn("birthDate")
+                    .addColumn("UUID")
+                    .addColumn("Anrede")
+                    .addColumn("Vorname")
+                    .addColumn("Nachname")
+                    .addColumn("Geburtsdatum")
                     .setUseHeader(true).setColumnSeparator(';').build();
 
+            List<Map<String, String>> csvRows = new ArrayList<>();
+            for (Customer c : getCustomers) {
+                Map<String, String> row = new LinkedHashMap<>();
+                row.put("UUID", c.getId() != null ? c.getId().toString() : "");
+                row.put("Anrede", switch (c.getGender()) {
+                    case M -> "Herr";
+                    case W -> "Frau";
+                    case D -> "Divers";
+                    case U -> "k.A.";
+                });
+                row.put("Vorname", c.getFirstName());
+                row.put("Nachname", c.getLastName());
+                row.put("Geburtsdatum", c.getBirthDate() != null ? c.getBirthDate()
+                        .format(DateTimeFormatter.ofPattern("dd.MM.yyyy")) : "");
+                csvRows.add(row);
+            }
+
+
             //BOM: "\uFEFF" = makes sure that ö,ä,ü can be saved correctly
-            return "\uFEFF" + csvMapper.writer(schema).writeValueAsString(getCustomers);
+            return "\uFEFF" + csvMapper.writer(schema).writeValueAsString(csvRows);
         } catch (Exception e) {
             throw new RuntimeException(e);
         }
     }
-
-
-
-
 }
