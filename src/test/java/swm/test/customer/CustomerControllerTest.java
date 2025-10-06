@@ -498,6 +498,70 @@ public class CustomerControllerTest extends DatabaseTestBase {
                     .then().statusCode(200).body(equalTo("Customer was updated"));
         }
 
+        @Test
+        @DisplayName("updateCustomer - Missing firstName")
+        void updateCustomer_missingFirstName() {
+            String createJson = """
+            {
+              "customer": {
+                "firstName": "Falk",
+                "lastName": "Penzkirschner",
+                "gender": "M",
+                "birthDate": "2003-05-01"
+              }
+            }
+            """;
+            String id = given().contentType("application/json").body(createJson)
+                    .when().post("/customers").then().statusCode(201).extract().path("id");
+
+            String updateJson = String.format("""
+            {
+              "customer": {
+                "id": "%s",
+                "lastName": "Penzkirschner",
+                "gender": "M",
+                "birthDate": "2003-05-01"
+              }
+            }
+            """, id);
+
+            given().contentType("application/json").body(updateJson)
+                    .when().put("/customers")
+                    .then().statusCode(400).body(equalTo("Invalid customer object -> firstName is required"));
+        }
+
+        @Test
+        @DisplayName("updateCustomer - Empty lastName")
+        void updateCustomer_emptyLastName() {
+            String createJson = """
+            {
+              "customer": {
+                "firstName": "Falk",
+                "lastName": "Penzkirschner",
+                "gender": "M",
+                "birthDate": "2003-05-01"
+              }
+            }
+            """;
+            String id = given().contentType("application/json").body(createJson)
+                    .when().post("/customers").then().statusCode(201).extract().path("id");
+
+            String updateJson = String.format("""
+            {
+              "customer": {
+                "id": "%s",
+                "firstName": "Falk",
+                "lastName": "",
+                "gender": "M",
+                "birthDate": "2003-05-01"
+              }
+            }
+            """, id);
+
+            given().contentType("application/json").body(updateJson)
+                    .when().put("/customers")
+                    .then().statusCode(400).body(equalTo("Invalid customer object -> lastName is required"));
+        }
     }
 
     @Nested
