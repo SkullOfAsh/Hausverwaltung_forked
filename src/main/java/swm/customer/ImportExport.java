@@ -106,7 +106,7 @@ public class ImportExport {
                 .addColumn("Nachname")
                 .addColumn("Geburtsdatum")
                 .setUseHeader(true)
-                .setColumnSeparator(';')
+                .setColumnSeparator(',')
                 .setReorderColumns(true)
                 .build();
 
@@ -267,7 +267,7 @@ public class ImportExport {
                     .addColumn("Vorname")
                     .addColumn("Nachname")
                     .addColumn("Geburtsdatum")
-                    .setUseHeader(true).setColumnSeparator(';').build();
+                    .setUseHeader(true).setColumnSeparator(',').build();
 
             List<Map<String, String>> csvRows = new ArrayList<>();
             for (Customer c : getCustomers) {
