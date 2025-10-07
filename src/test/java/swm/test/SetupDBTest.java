@@ -52,7 +52,7 @@
 //
 //        try (Connection conn = iDatabaseConnection.getConnection();
 //             Statement stmt = conn.createStatement();
-//             ResultSet rs = stmt.executeQuery("SELECT COUNT(*) FROM Customer")) {
+//             ResultSet rs = stmt.executeQuery("SELECT COUNT(*) FROM customer")) {
 //            rs.next();
 //            int count = rs.getInt(1);
 //            Assertions.assertEquals(0, count, "Customer table should be empty after setupDB");
@@ -60,7 +60,7 @@
 //
 //        try (Connection conn = iDatabaseConnection.getConnection();
 //             Statement stmt = conn.createStatement();
-//             ResultSet rs = stmt.executeQuery("SELECT COUNT(*) FROM Reading")) {
+//             ResultSet rs = stmt.executeQuery("SELECT COUNT(*) FROM reading")) {
 //            rs.next();
 //            int count = rs.getInt(1);
 //            Assertions.assertEquals(0, count, "Reading table should be empty after setupDB");
