@@ -20,9 +20,12 @@ const exportCsv  = () => exportCustomer('csv');
         hover:text-gray-800 text-2xl font-bold" style="cursor: pointer;">&times;</button>
 
         <div class="flex justify-between gap-2 mt-4">
-             <Button class="flex-1 aspect-square" type="button" label="JSON" variant="outlined" @click="exportJson" />
-             <Button class="flex-1 aspect-square" type="button" label="XML" variant="outlined" @click="exportXml" />
-             <Button class="flex-1 aspect-square" type="button" label="CSV" variant="outlined" @click="exportCsv" />
+             <Button class="flex-1 aspect-square" type="button" label="JSON" variant="outlined" @click="exportJson"
+             style="color: black; border-color: black;"/>
+             <Button class="flex-1 aspect-square" type="button" label="XML" variant="outlined" @click="exportXml"
+             style="color: black; border-color: black;"/>
+             <Button class="flex-1 aspect-square" type="button" label="CSV" variant="outlined" @click="exportCsv"
+             style="color: black; border-color: black;"/>
         </div>
     </div>
 </div>

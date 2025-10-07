@@ -160,10 +160,6 @@ function editReading(reading) {
 }
 
 
-function toggleDarkMode() {
-    document.documentElement.classList.toggle('my-app-dark');
-}
-
 function confirmDeleteProduct(reading) {
     if (confirm(`Are you sure you want to delete the reading with ID ${reading.id}?`)) {
         deleteReadingById(reading.id);
@@ -204,8 +200,6 @@ function openExportWindow(){
 </script>
 
 <template>
-
-    <Button label="Toggle Dark Mode" @click="toggleDarkMode()"/>
 
     <div class="p-6 max-w-6xl mx-auto">
         <h1 class="text-2xl font-bold mb-6">Reading Overview</h1>

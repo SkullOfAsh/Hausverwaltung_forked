@@ -1,28 +1,39 @@
 <template>
-  <div class="min-h-screen bg-gray-50 text-gray-900">
-    <nav class="bg-white shadow p-4 flex gap-4">
-      <RouterLink
+  <div class="min-h-screen">
+    <!-- Navbar -->
+    <nav class="shadow p-4 flex justify-between items-center">
+      <!-- Left Side Customers, Readings, Analyze Bar -->
+      <div class="flex gap-4">
+        <RouterLink
           to="/customers"
           class="hover:text-blue-600"
           active-class="font-bold text-blue-600"
-      >
-        Customers
-      </RouterLink>
-      <RouterLink
+        >
+          Customers
+        </RouterLink>
+        <RouterLink
           to="/readings"
           class="hover:text-blue-600"
           active-class="font-bold text-blue-600"
-      >
-        Readings
-      </RouterLink>
-      <RouterLink
+        >
+          Readings
+        </RouterLink>
+        <RouterLink
           to="/readings-analyze"
           class="hover:text-blue-600"
           active-class="font-bold text-blue-600"
-      >
-        Analyze
-      </RouterLink>
+        >
+          Analyze
+        </RouterLink>
+      </div>
+
+      <!-- Right Side Darkmode button -->
+      <div>
+        <Button label="Toggle Dark Mode" @click="toggleDarkMode" />
+      </div>
     </nav>
+
+    <!-- Main Content -->
     <main class="p-6">
       <RouterView />
     </main>
@@ -31,4 +42,65 @@
 
 <script setup>
 import { RouterLink, RouterView } from 'vue-router'
+import Button from 'primevue/button'
+
+// Dark Mode Toggle
+function toggleDarkMode() {
+  document.documentElement.classList.toggle('my-app-dark')
+}
 </script>
+
+<style>
+/* Light Mode (Standard) */
+body {
+  background-color: #f9fafb;
+  color: #111827;
+  margin: 0;
+  font-family: sans-serif;
+}
+
+nav {
+  background-color: #ffffff;
+  color: #111827;
+}
+
+a {
+  color: #1d4ed8;
+  text-decoration: none;
+}
+
+.p-button.p-button-secondary {
+  border: 1px solid #374151 !important;
+}
+
+/* Dark Mode */
+html.my-app-dark body {
+  background-color: #1f2937;
+  color: #f9fafb;
+}
+
+html.my-app-dark nav {
+  background-color: #111827;
+  color: #e5e7eb;
+}
+
+html.my-app-dark a {
+  color: #60a5fa;
+}
+
+html.my-app-dark a.font-bold {
+  color: #3b82f6;
+}
+
+/* Dark Mode Buttons */
+html.my-app-dark .p-button.p-button-secondary {
+  background-color: transparent;
+  border: 1px solid #f9fafb;
+  color: #f9fafb;
+}
+
+html.my-app-dark .p-button.p-button-secondary:hover {
+  background-color: rgba(249, 250, 251, 0.1);
+}
+</style>
+
