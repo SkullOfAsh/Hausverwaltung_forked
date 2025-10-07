@@ -1,6 +1,6 @@
 <script setup>
 import {ref} from 'vue';
-import {getFilteredReadings, getReadingById, updateReading, deleteReading, createReading} from '../api/readingApi.js';
+import {getFilteredReadings, getReadingById, updateReading, deleteReading, createReading, importReadings} from '../api/readingApi.js';
 import ReadingDetail from './readingDetail.vue';
 import CreateReading from './createReading.vue';
 import {useToast} from 'primevue/usetoast';
@@ -20,9 +20,12 @@ import Toolbar from 'primevue/toolbar';
 import FileUpload from 'primevue/fileupload';
 import Dialog from "primevue/dialog";
 
+import ReadingExport from './ReadingExport.vue';
+
 const readings = ref([]);
 const loading = ref(false);
 const error = ref(null);
+const showExportWindow = ref(false);
 
 const showDetailDialog = ref(false);
 const editingReading = ref(null);
@@ -174,6 +177,30 @@ function getInitials(customer) {
     return `${last}${first}`;
 }
 
+function importReadingFile() {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.csv, .json, .xml';
+
+    input.onchange = async () => {
+        const file = input.files[0];
+        if (!file) return;
+
+        try {
+            await importReadings(file);
+            await fetchReadings(); // Tabelle aktualisieren
+        } catch (error) {
+            alert('Import failed: ' + error.message);
+        }
+    };
+
+    input.click();
+}
+
+function openExportWindow(){
+    showExportWindow.value = true;
+}
+
 </script>
 
 <template>
@@ -253,9 +280,9 @@ function getInitials(customer) {
                 </template>
 
                 <template #end>
-                    <FileUpload mode="basic" accept="image/*" :maxFileSize="1000000" label="Import" customUpload
-                                chooseLabel="Import" class="mr-2" auto :chooseButtonProps="{ severity: 'secondary' }"/>
-                    <Button label="Export" icon="pi pi-upload" severity="secondary" @click="exportCSV($event)"/>
+                    <Button label="Import" icon="pi pi-file-import" severity="secondary" class="mr-2"
+                                    @click="importReadingFile"/>
+                    <Button label="Export" icon="pi pi-upload" severity="secondary" @click="openExportWindow"/>
                 </template>
             </Toolbar>
 
@@ -342,4 +369,10 @@ function getInitials(customer) {
                    @cancel="() => { showDetailDialog = false; }"/>
 <!--    <CreateReading v-if="createReading" v-model:visible="showReadingDialog" @save="addReading"-->
 <!--                   @cancel="() => { showReadingDialog = false; }"/>-->
+
+    <ReadingExport
+        v-if="showExportWindow"
+        :readings="readings"
+        @close="showExportWindow=false;"
+    />
 </template>
