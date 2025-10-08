@@ -1,34 +1,211 @@
+<script setup>
+import Chart from 'primevue/chart';
+import Dropdown from 'primevue/dropdown';
+import {ref, onMounted, watch} from "vue";
+import {getFilteredReadings} from "../api/readingApi.js";
+
+const kindOfMeters = [
+    {name: 'Alle', code: ''},
+    {name: 'Strom', code: 'STROM'},
+    {name: 'Wasser', code: 'WASSER'},
+    {name: 'Heizung', code: 'HEIZUNG'}
+];
+const selectedKindOfMeter = ref(kindOfMeters[0]);
+
+const periodOptions = [
+    {name: 'Monat', code: 'month'},
+    {name: 'Jahr', code: 'year'}
+];
+const selectedPeriod = ref(periodOptions[0]);
+
+const readings = ref([]);
+
+const fetchReadings = async () => {
+    const filters = {};
+    if (selectedKindOfMeter.value.code) {
+        filters.kindOfMeter = selectedKindOfMeter.value.code;
+    }
+    readings.value = await getFilteredReadings(filters);
+};
+
+// 1. Zeitreihe
+function getLineChartData() {
+    const sorted = [...readings.value].sort((a, b) => new Date(a.dateOfReading) - new Date(b.dateOfReading));
+    return {
+        labels: sorted.map(r => formatDate(r.dateOfReading)),
+        datasets: [{
+            label: selectedKindOfMeter.value.name === 'Alle' ? 'Alle Zählerarten' : selectedKindOfMeter.value.name,
+            data: sorted.map(r => r.meterCount),
+            fill: false,
+            borderColor: '#42A5F5',
+            tension: 0.4
+        }]
+    };
+}
+
+function getLineChartOptions() {
+    return {
+        maintainAspectRatio: false,
+        aspectRatio: 0.6,
+        plugins: {legend: {labels: {color: '#333'}}},
+        scales: {
+            x: {ticks: {color: '#888'}, grid: {color: '#eee'}},
+            y: {ticks: {color: '#888'}, grid: {color: '#eee'}}
+        }
+    };
+}
+
+// 2. Summenvergleich pro Monat/Jahr
+function getBarChartData() {
+    const data = aggregateByPeriod(readings.value, selectedPeriod.value.code);
+    return {
+        labels: data.map(d => d.period),
+        datasets: [{
+            label: 'Verbrauch',
+            data: data.map(d => d.value),
+            backgroundColor: '#42A5F5'
+        }]
+    };
+}
+
+function getBarChartOptions() {
+    return getLineChartOptions();
+}
+
+function aggregateByPeriod(readings, period) {
+    const groups = {};
+    readings.forEach(r => {
+        const date = new Date(r.dateOfReading);
+        const key = period === 'year'
+            ? date.getFullYear()
+            : `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+        if (!groups[key]) groups[key] = [];
+        groups[key].push(r);
+    });
+    return Object.entries(groups).map(([key, arr]) => {
+        const sorted = arr.sort((a, b) => new Date(a.dateOfReading) - new Date(b.dateOfReading));
+        const diff = sorted.length > 1
+            ? sorted[sorted.length - 1].meterCount - sorted[0].meterCount
+            : 0;
+        return {period: key, value: diff};
+    });
+}
+
+// 3. Prozentuale Verteilung
+function getPieChartData() {
+    const sums = {};
+    readings.value.forEach(r => {
+        const key = r.kindOfMeter || 'Unbekannt';
+        sums[key] = (sums[key] || 0) + Number(r.meterCount);
+    });
+    return {
+        labels: Object.keys(sums),
+        datasets: [{
+            data: Object.values(sums),
+            backgroundColor: ['#42A5F5', '#66BB6A', '#FFA726', '#AB47BC']
+        }]
+    };
+}
+
+function getPieChartOptions() {
+    return {plugins: {legend: {labels: {color: '#333'}}}};
+}
+
+// 4. Verbrauch pro Intervall (Differenzen)
+function getColumnChartData() {
+    const data = aggregateIntervalDiffs(readings.value, selectedPeriod.value.code);
+    return {
+        labels: data.map(d => d.period),
+        datasets: [{
+            label: 'Verbrauch pro Intervall',
+            data: data.map(d => d.value),
+            backgroundColor: '#FFA726'
+        }]
+    };
+}
+
+function aggregateIntervalDiffs(readings, period) {
+    const groups = {};
+    readings.forEach(r => {
+        const date = new Date(r.dateOfReading);
+        const key = period === 'year'
+            ? date.getFullYear()
+            : `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+        if (!groups[key]) groups[key] = [];
+        groups[key].push(r);
+    });
+    return Object.entries(groups).map(([key, arr]) => {
+        const sorted = arr.sort((a, b) => new Date(a.dateOfReading) - new Date(b.dateOfReading));
+        let diffs = [];
+        for (let i = 1; i < sorted.length; i++) {
+            diffs.push(sorted[i].meterCount - sorted[i - 1].meterCount);
+        }
+        return {period: key, value: diffs.reduce((a, b) => a + b, 0)};
+    });
+}
+
+// 5. Kundenspezifischer Vergleich (Multi-Line)
+function getMultiLineChartData() {
+    const customerGroups = {};
+    readings.value.forEach(r => {
+        const customer = r.customer?.id || 'Unbekannt';
+        if (!customerGroups[customer]) customerGroups[customer] = [];
+        customerGroups[customer].push(r);
+    });
+    const labels = Array.from(new Set(readings.value.map(r => formatDate(r.dateOfReading)))).sort();
+    const datasets = Object.entries(customerGroups).map(([customer, arr], idx) => {
+        const dataMap = {};
+        arr.forEach(r => dataMap[formatDate(r.dateOfReading)] = r.meterCount);
+        return {
+            label: customer,
+            data: labels.map(l => dataMap[l] || null),
+            fill: false,
+            borderColor: ['#42A5F5', '#66BB6A', '#FFA726', '#AB47BC'][idx % 4],
+            tension: 0.4
+        };
+    });
+    return {labels, datasets};
+}
+
+function formatDate(dateStr) {
+    const d = new Date(dateStr);
+    return `${d.getDate().toString().padStart(2, '0')}.${(d.getMonth() + 1).toString().padStart(2, '0')}.${d.getFullYear()}`;
+}
+
+onMounted(fetchReadings);
+watch([selectedKindOfMeter, selectedPeriod], fetchReadings);
+
+</script>
+
 <template>
-    <div class="flex justify-center">
-        <div class="w-1/2 bg-white p-4 rounded-lg shadow">
-            <Bar
-                id="my-chart-id"
-                :options="chartOptions"
-                :data="chartData"
-            />
+    <div class="p-6 max-w-6xl mx-auto">
+        <div class="card mb-4 flex gap-4 items-center">
+            <Dropdown v-model="selectedKindOfMeter" :options="kindOfMeters" optionLabel="name"
+                      placeholder="Zählerart wählen"/>
+            <Dropdown v-model="selectedPeriod" :options="periodOptions" optionLabel="name"
+                      placeholder="Zeitraum wählen"/>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 flex-box">
+            <div class="card">
+                <h2 class="mb-2 font-bold">Zeitreihe</h2>
+                <Chart type="line" :data="getLineChartData()" :options="getLineChartOptions()" class="h-[20rem]"/>
+            </div>
+            <div class="card">
+                <h2 class="mb-2 font-bold">Summenvergleich</h2>
+                <Chart type="bar" :data="getBarChartData()" :options="getBarChartOptions()" class="h-[20rem]"/>
+            </div>
+            <div class="card">
+                <h2 class="mb-2 font-bold">Prozentuale Verteilung</h2>
+                <Chart type="pie" :data="getPieChartData()" :options="getPieChartOptions()" class="h-[20rem]"/>
+            </div>
+            <div class="card">
+                <h2 class="mb-2 font-bold">Verbrauch pro Intervall</h2>
+                <Chart type="bar" :data="getColumnChartData()" :options="getBarChartOptions()" class="h-[20rem]"/>
+            </div>
+            <div class="card">
+                <h2 class="mb-2 font-bold">Kundenspezifischer Vergleich</h2>
+                <Chart type="line" :data="getMultiLineChartData()" :options="getLineChartOptions()" class="h-[20rem]"/>
+            </div>
         </div>
     </div>
 </template>
-
-<script>
-import {Bar} from 'vue-chartjs'
-import {Chart as ChartJS, Title, Tooltip, Legend, BarElement, CategoryScale, LinearScale} from 'chart.js'
-
-ChartJS.register(Title, Tooltip, Legend, BarElement, CategoryScale, LinearScale)
-
-export default {
-    name: 'BarChart',
-    components: {Bar},
-    data() {
-        return {
-            chartData: {
-                labels: ['January', 'February', 'March'],
-                datasets: [{data: [40, 20, 12]}]
-            },
-            chartOptions: {
-                responsive: true
-            }
-        }
-    }
-}
-</script>
