@@ -37,8 +37,7 @@ public class ImportExportRest {
             }
 
             String originalFileName = uploadedFile.filename().toLowerCase();
-            if (!originalFileName.endsWith(".csv") ||
-                    (!originalFileName.contains("heizung") && !originalFileName.contains("strom") && !originalFileName.contains("wasser"))) {
+            if (!originalFileName.endsWith(".csv") || (!originalFileName.contains("heizung") && !originalFileName.contains("strom") && !originalFileName.contains("wasser"))) {
                 ctx.status(400).result("Invalid file name. Must contain 'heizung', 'strom', or 'wasser' and end with '.csv'");
                 return;
             }

@@ -155,7 +155,7 @@ const isValidUuid = () => uuidRegex.test(customer.value);
 // }
 
 function editReading(reading) {
-    editingReading.value = {...reading};
+    editingReading.value = reading;
     showDetailDialog.value = true;
 }
 
@@ -312,17 +312,11 @@ function openExportWindow(){
                 <Column field="substitute" header="Substitute" sortable></Column>
                 <Column :exportable="false">
                     <template #body="slotProps">
-<!--                        <button @click="editReading(slotProps.data)" class="text-blue-600 hover:underline"-->
-<!--                                style="cursor: pointer;">-->
-<!--                            <i class="pi pi-pencil"></i></button>-->
                         <Button icon="pi pi-pencil" variant="outlined" rounded class="mr-0" @click="editReading(slotProps.data)" />
                     </template>
                 </Column>
                 <Column :exportable="false">
                     <template #body="slotProps">
-<!--                        <button @click="confirmDeleteReading(slotProps.data)" class="text-red-600 hover:underline"-->
-<!--                                style="cursor: pointer;">-->
-<!--                            <i class="pi pi-trash"></i></button>-->
                         <Button icon="pi pi-trash" variant="outlined" rounded severity="danger" @click="confirmDeleteProduct(slotProps.data)" />
                     </template>
                 </Column>
@@ -358,9 +352,10 @@ function openExportWindow(){
         <!--            </tbody>-->
         <!--        </table>-->
     </div>
-    <ReadingDetail v-if="editingReading" :reading="editingReading" v-model:visible="showDetailDialog"
-                   @save="async (updatedReading) => { await updateReading(updatedReading); await fetchReadings(); }"
-                   @cancel="() => { showDetailDialog = false; }"/>
+<!--    <ReadingDetail v-if="editingReading" :reading="editingReading" v-model:visible="showDetailDialog"-->
+<!--                   @save="async (updatedReading) => { await updateReading(updatedReading); await fetchReadings(); }"-->
+<!--                   @cancel="() => { showDetailDialog = false; }"/>-->
+    <ReadingDetail v-if="showDetailDialog" :reading="editingReading" @close="showDetailDialog=false"></ReadingDetail>
 <!--    <CreateReading v-if="createReading" v-model:visible="showReadingDialog" @save="addReading"-->
 <!--                   @cancel="() => { showReadingDialog = false; }"/>-->
 
