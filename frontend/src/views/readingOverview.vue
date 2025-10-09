@@ -21,6 +21,7 @@ import FileUpload from 'primevue/fileupload';
 import Dialog from "primevue/dialog";
 
 import ReadingExport from './ReadingExport.vue';
+import LoadingOverlay from './loadingWindow.vue'
 
 const readings = ref([]);
 const loading = ref(false);
@@ -173,7 +174,10 @@ function getInitials(customer) {
     return `${last}${first}`;
 }
 
-function importReadingFile() {
+
+const importLoading = ref(false);
+
+async function importReadingFile() {
     const input = document.createElement('input');
     input.type = 'file';
     input.accept = '.csv, .json, .xml';
@@ -182,11 +186,14 @@ function importReadingFile() {
         const file = input.files[0];
         if (!file) return;
 
+        importLoading.value = true;
         try {
             await importReadings(file);
             await fetchReadings(); // Tabelle aktualisieren
         } catch (error) {
             alert('Import failed: ' + error.message);
+        }finally {
+            importLoading.value = false;
         }
     };
 
@@ -274,9 +281,9 @@ function openExportWindow(){
                 </template>
 
                 <template #end>
-                    <Button label="Import" icon="pi pi-file-import" severity="secondary" class="mr-2"
+                    <Button label="Import (CSV)" icon="pi pi-file-import" severity="secondary" class="mr-2"
                                     @click="importReadingFile"/>
-                    <Button label="Export" icon="pi pi-upload" severity="secondary" @click="openExportWindow"/>
+                    <Button label="Export" icon="pi pi-file-export" severity="secondary" @click="openExportWindow"/>
                 </template>
             </Toolbar>
 
@@ -364,4 +371,6 @@ function openExportWindow(){
         :readings="readings"
         @close="showExportWindow=false;"
     />
+
+    <LoadingOverlay :visible="importLoading" message="Importing readings, please wait..." />
 </template>

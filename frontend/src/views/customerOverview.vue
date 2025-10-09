@@ -13,7 +13,7 @@ import Button from 'primevue/button';
 import InputText from 'primevue/inputtext';
 import InputIcon from 'primevue/inputicon';
 import IconField from 'primevue/iconfield';
-import ProgressSpinner from 'primevue/progressspinner';
+import LoadingOverlay from './loadingWindow.vue'
 
 import 'primeicons/primeicons.css';
 
@@ -101,7 +101,9 @@ function openExportWindow(){
     showExportWindow.value = true;
 }
 
-function importCustomer() {
+const importLoading = ref(false);
+
+async function importCustomer() {
     const input = document.createElement('input');
     input.type = 'file';
     input.accept = '.json, .xml, .csv';
@@ -112,11 +114,14 @@ function importCustomer() {
             return;
         }
 
+        importLoading.value = true;
         try {
             await importCustomerApi(file);
             await loadCustomers();
         } catch (error) {
             alert('Import failed: ' + error.message);
+        }finally{
+            importLoading.value = false;
         }
     };
 
@@ -137,7 +142,7 @@ function formatDate(dateStr) {
 <template>
 <div class="p-6 max-w-6xl mx-auto ">
     <div class="flex justify-end items-center mb-6 gap-4">
-        <Button type="button" icon="pi pi-file-import" label="Import" severity="secondary" @click="importCustomer()" />
+        <Button type="button" icon="pi pi-file-import" label="Import (CSV)" severity="secondary" @click="importCustomer()" />
         <Button type="button" icon="pi pi-file-export" label="Export" severity="secondary" @click="openExportWindow()" />
     </div>
 
@@ -203,4 +208,6 @@ function formatDate(dateStr) {
 
 <CustomerDetail v-if="showDetailWindow" :customer="selectedCustomer" @close="showDetailWindow=false; loadCustomers()"/>
 <CustomerExport v-if="showExportWindow" @close="showExportWindow=false;"/>
+
+<LoadingOverlay :visible="importLoading" message="Importing customers, please wait..." />
 </template>
