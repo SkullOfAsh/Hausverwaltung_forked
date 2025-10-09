@@ -100,21 +100,21 @@ public class CustomerControllerTest extends DatabaseTestBase {
 
     @Nested
     @DisplayName("Tests for createCustomer")
-    class CreateCustomer{
+    class CreateCustomer {
 
         @Test
         @DisplayName("createCustomer - Successful without id")
         void createCustomer_successfulNoId() {
             String jsonBody = """
-        {
-          "customer": {
-            "firstName": "Falk",
-            "lastName": "Penzkirschner",
-            "gender": "M",
-            "birthDate": "2003-05-01"
-          }
-        }
-        """;
+                    {
+                      "customer": {
+                        "firstName": "Falk",
+                        "lastName": "Penzkirschner",
+                        "gender": "M",
+                        "birthDate": "2003-05-01"
+                      }
+                    }
+                    """;
 
             given().contentType("application/json").body(jsonBody).when().post("/customers")
                     .then().statusCode(201).body("firstName", equalTo("Falk"))
@@ -127,16 +127,16 @@ public class CustomerControllerTest extends DatabaseTestBase {
         @DisplayName("createCustomer - Successful with id")
         void createCustomer_successfulId() {
             String jsonBody = """
-        {
-          "customer": {
-            "id": "11111111-1111-1111-1111-111111111111",
-            "firstName": "Falk",
-            "lastName": "Penzkirschner",
-            "gender": "M",
-            "birthDate": "2003-05-01"
-          }
-        }
-        """;
+                    {
+                      "customer": {
+                        "id": "11111111-1111-1111-1111-111111111111",
+                        "firstName": "Falk",
+                        "lastName": "Penzkirschner",
+                        "gender": "M",
+                        "birthDate": "2003-05-01"
+                      }
+                    }
+                    """;
 
             given().contentType("application/json").body(jsonBody).when().post("/customers")
                     .then().statusCode(201).body("id", equalTo("11111111-1111-1111-1111-111111111111"));
@@ -146,16 +146,16 @@ public class CustomerControllerTest extends DatabaseTestBase {
         @DisplayName("createCustomer - Invalid UUID format")
         void createCustomer_invalidUUID() {
             String jsonBody = """
-    {
-      "customer": {
-        "id": "invalid-uuid",
-        "firstName": "Falk",
-        "lastName": "Penzkirschner",
-        "gender": "M",
-        "birthDate": "2003-05-01"
-      }
-    }
-    """;
+                    {
+                      "customer": {
+                        "id": "invalid-uuid",
+                        "firstName": "Falk",
+                        "lastName": "Penzkirschner",
+                        "gender": "M",
+                        "birthDate": "2003-05-01"
+                      }
+                    }
+                    """;
 
             given().contentType("application/json").body(jsonBody).when().post("/customers")
                     .then().statusCode(400)
@@ -166,13 +166,13 @@ public class CustomerControllerTest extends DatabaseTestBase {
         @DisplayName("createCustomer - Invalid body")
         void createCustomer_invalidBody() {
             String jsonBody = """
-        {
-          "customer": {
-            "firstName": "Falk",
-            "lastName": "Penzkirschner"
-          }
-        }
-        """;
+                    {
+                      "customer": {
+                        "firstName": "Falk",
+                        "lastName": "Penzkirschner"
+                      }
+                    }
+                    """;
 
             given().contentType("application/json").body(jsonBody).when().post("/customers")
                     .then().statusCode(400).body(containsString("Invalid customer object"));
@@ -198,17 +198,17 @@ public class CustomerControllerTest extends DatabaseTestBase {
 
         @Test
         @DisplayName("createCustomer - Invalid gender")
-        void createCustomer_invalidPart(){
+        void createCustomer_invalidPart() {
             String jsonBody = """
-        {
-          "customer": {
-            "firstName": "Falk",
-            "lastName": "Penzkirschner",
-            "gender": "X",
-            "birthDate": "2003-05-01"
-          }
-        }
-        """;
+                    {
+                      "customer": {
+                        "firstName": "Falk",
+                        "lastName": "Penzkirschner",
+                        "gender": "X",
+                        "birthDate": "2003-05-01"
+                      }
+                    }
+                    """;
 
             given().contentType("application/json").body(jsonBody).when().post("/customers")
                     .then().statusCode(400).body(containsString("Invalid customer object"));
@@ -271,6 +271,43 @@ public class CustomerControllerTest extends DatabaseTestBase {
                     .then().statusCode(201).body("birthDate", nullValue()).body("firstName", equalTo("Falk"))
                     .body("lastName", equalTo("Penzkirschner")).body("gender", equalTo("M"));
         }
+
+        @Test
+        @DisplayName("createCustomer - Empty firstName or lastName")
+        void createCustomer_emptyFirstOrLastName() {
+            String jsonBodyFirstEmpty = """
+                    {
+                      "customer": {
+                        "firstName": "",
+                        "lastName": "Penzkirschner",
+                        "gender": "M",
+                        "birthDate": "2003-05-01"
+                      }
+                    }
+                    """;
+
+            given().contentType("application/json").body(jsonBodyFirstEmpty)
+                    .when().post("/customers")
+                    .then().statusCode(400)
+                    .body(containsString("First Name and Last Name cannot be empty"));
+
+            String jsonBodyLastEmpty = """
+                    {
+                      "customer": {
+                        "firstName": "Falk",
+                        "lastName": "",
+                        "gender": "M",
+                        "birthDate": "2003-05-01"
+                      }
+                    }
+                    """;
+
+            given().contentType("application/json").body(jsonBodyLastEmpty)
+                    .when().post("/customers")
+                    .then().statusCode(400)
+                    .body(containsString("First Name and Last Name cannot be empty"));
+        }
+
 
     }
 
@@ -562,6 +599,93 @@ public class CustomerControllerTest extends DatabaseTestBase {
                     .when().put("/customers")
                     .then().statusCode(400).body(equalTo("Invalid customer object -> lastName is required"));
         }
+
+        @Test
+        @DisplayName("updateCustomer - Empty gender")
+        void updateCustomer_emptyGender() {
+            String createJson = """
+        {
+          "customer": {
+            "firstName": "Falk",
+            "lastName": "Penzkirschner",
+            "gender": "M",
+            "birthDate": "2003-05-01"
+          }
+        }
+        """;
+            String id = given().contentType("application/json").body(createJson)
+                    .when().post("/customers").then().statusCode(201).extract().path("id");
+
+            String updateJson = String.format("""
+        {
+          "customer": {
+            "id": "%s",
+            "firstName": "Falk",
+            "lastName": "Penzkirschner",
+            "gender": "",
+            "birthDate": "2003-05-01"
+          }
+        }
+        """, id);
+
+            given().contentType("application/json").body(updateJson)
+                    .when().put("/customers")
+                    .then().statusCode(400).body(equalTo("Invalid customer object -> gender is required"));
+        }
+
+        @Test
+        @DisplayName("updateCustomer - Invalid gender value")
+        void updateCustomer_invalidGenderValue() {
+            String createJson = """
+        {
+          "customer": {
+            "firstName": "Falk",
+            "lastName": "Penzkirschner",
+            "gender": "M",
+            "birthDate": "2003-05-01"
+          }
+        }
+        """;
+            String id = given().contentType("application/json").body(createJson)
+                    .when().post("/customers").then().statusCode(201).extract().path("id");
+
+            String updateJson = String.format("""
+        {
+          "customer": {
+            "id": "%s",
+            "firstName": "Falk",
+            "lastName": "Penzkirschner",
+            "gender": "X",
+            "birthDate": "2003-05-01"
+          }
+        }
+        """, id);
+
+            given().contentType("application/json").body(updateJson)
+                    .when().put("/customers")
+                    .then().statusCode(400).body(equalTo("Invalid customer object -> invalid gender"));
+        }
+
+        @Test
+        @DisplayName("updateCustomer - Empty id")
+        void updateCustomer_emptyId() {
+            String updateJson = """
+        {
+          "customer": {
+            "id": "",
+            "firstName": "Falk",
+            "lastName": "Penzkirschner",
+            "gender": "M",
+            "birthDate": "2003-05-01"
+          }
+        }
+        """;
+
+            given().contentType("application/json").body(updateJson)
+                    .when().put("/customers")
+                    .then().statusCode(400).body(equalTo("Id is missing"));
+        }
+
     }
 
     @Nested

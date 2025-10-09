@@ -113,7 +113,8 @@ public class CustomerController {
             //Extrahiert das eigentliche Kundenobjekt aus dem JSON unter dem Schlüssel "customer"
             JSONObject jsonCustomer = jsonObject.getJSONObject("customer");
 
-            if (!jsonCustomer.has("gender") || jsonCustomer.isNull("gender")) {
+            if (!jsonCustomer.has("gender") || jsonCustomer.isNull("gender")
+                    || jsonCustomer.getString("gender").isBlank()) {
                 ctx.status(400).result("Invalid customer object -> gender is null");
                 return;
             }
@@ -126,6 +127,10 @@ public class CustomerController {
             }
             customer.setFirstName(jsonCustomer.getString("firstName"));
             customer.setLastName(jsonCustomer.getString("lastName"));
+            if (jsonCustomer.getString("firstName").isBlank() || jsonCustomer.getString("lastName").isBlank()) {
+                ctx.status(400).result("First Name and Last Name cannot be empty");
+                return;
+            }
             try {
                 customer.setGender(Customer.Gender.valueOf(jsonCustomer.getString("gender")));
             } catch (IllegalArgumentException e) {
