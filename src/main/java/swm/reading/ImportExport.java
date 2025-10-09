@@ -39,8 +39,29 @@ public class ImportExport {
                 throw new IllegalArgumentException("Unknown format: " + format);
             }
 
+            List<Reading> existingReadings = readingDao.readAllReadings(customerDao);
+
             for (Reading r : readings) {
-                readingDao.createReading(r, customerDao);
+                boolean exist = false;
+
+                //check for existing IDs
+                for (Reading er : existingReadings) {
+                    if (er.getCustomer() != null && r.getCustomer() != null) {
+                        if (er.getCustomer().getId().equals(r.getCustomer().getId()) &&
+                                er.getMeterId().equals(r.getMeterId()) &&
+                                er.getDateOfReading().equals(r.getDateOfReading())) {
+                            exist = true;
+                            break;
+                        }
+                    }
+                }
+
+                if(!exist){
+                    readingDao.createReading(r, customerDao);
+                }else {
+                    System.out.println("Reading with id: " + r.getId() + "was skipped");
+                }
+
             }
         } catch (Exception e) {
             throw new RuntimeException("Import failed", e);
