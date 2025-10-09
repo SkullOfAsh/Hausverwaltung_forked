@@ -11,6 +11,7 @@ import { definePreset } from '@primeuix/themes';
 //import 'primevue/resources/primevue.min.css'
 //import 'primevue/resources/themes/aura/theme.css'
 import 'primeicons/primeicons.css'
+import Tooltip from 'primevue/tooltip'
 
 //PrimeVue Components imports
 import DataTable from 'primevue/datatable';
@@ -77,6 +78,7 @@ app.use(PrimeVue, {
         }
     }
 });
+app.directive('tooltip', Tooltip)
 
 app.component('DataTable', DataTable);
 app.component('Column', Column);

@@ -1,8 +1,10 @@
 <script setup>
 import Chart from 'primevue/chart';
 import Dropdown from 'primevue/dropdown';
-import {ref, onMounted, watch} from "vue";
+import {ref, onMounted, watch, inject} from "vue";
 import {getFilteredReadings} from "../api/readingApi.js";
+
+const isDark = inject('isDark')
 
 const kindOfMeters = [
     {name: 'Alle', code: ''},
@@ -44,16 +46,19 @@ function getLineChartData() {
 }
 
 function getLineChartOptions() {
+    const textColor = isDark.value ? '#f9fafb' : '#333';
+    const gridColor = isDark.value ? 'rgba(249, 250, 251, 0.2)' : '#eee';
     return {
         maintainAspectRatio: false,
         aspectRatio: 0.6,
-        plugins: {legend: {labels: {color: '#333'}}},
+        plugins: {legend: {labels: {color: textColor}}},
         scales: {
-            x: {ticks: {color: '#888'}, grid: {color: '#eee'}},
-            y: {ticks: {color: '#888'}, grid: {color: '#eee'}}
+            x: {ticks: {color: textColor}, grid: {color: gridColor}},
+            y: {ticks: {color: textColor}, grid: {color: gridColor}}
         }
     };
 }
+
 
 // 2. Summenvergleich pro Monat/Jahr
 function getBarChartData() {
@@ -108,7 +113,8 @@ function getPieChartData() {
 }
 
 function getPieChartOptions() {
-    return {plugins: {legend: {labels: {color: '#333'}}}};
+    const textColor = isDark.value ? '#f9fafb' : '#333';
+    return {plugins: {legend: {labels: {color: textColor}}}};
 }
 
 // 4. Verbrauch pro Intervall (Differenzen)

@@ -29,7 +29,8 @@
 
       <!-- Right Side Darkmode button -->
       <div>
-        <Button label="Toggle Dark Mode" @click="toggleDarkMode" />
+        <Button :icon="isDark ? 'pi pi-sun' : 'pi pi-moon'" @click="toggleDarkMode"
+        v-tooltip="isDark ? 'Toggle light mode' : 'Toggle dark mode'" />
       </div>
     </nav>
 
@@ -41,13 +42,24 @@
 </template>
 
 <script setup>
+import {ref, onMounted, provide } from 'vue'
 import { RouterLink, RouterView } from 'vue-router'
 import Button from 'primevue/button'
 
+const isDark = ref(false)
+provide('isDark', isDark)
+
 // Dark Mode Toggle
 function toggleDarkMode() {
-  document.documentElement.classList.toggle('my-app-dark')
+  isDark.value = !isDark.value
+  document.documentElement.classList.toggle('my-app-dark', isDark.value)
 }
+
+onMounted(() => {
+  if (document.documentElement.classList.contains('my-app-dark')) {
+    isDark.value = true
+  }
+})
 </script>
 
 <style>

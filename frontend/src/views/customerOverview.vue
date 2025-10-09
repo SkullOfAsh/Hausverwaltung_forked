@@ -137,8 +137,8 @@ function formatDate(dateStr) {
 <template>
 <div class="p-6 max-w-6xl mx-auto ">
     <div class="flex justify-end items-center mb-6 gap-4">
-        <Button type="button" icon="pi pi-file-import" label="Import" severity="secondary" outlined @click="importCustomer()" />
-        <Button type="button" icon="pi pi-file-export" label="Export" severity="secondary" outlined @click="openExportWindow()" />
+        <Button type="button" icon="pi pi-file-import" label="Import" severity="secondary" @click="importCustomer()" />
+        <Button type="button" icon="pi pi-file-export" label="Export" severity="secondary" @click="openExportWindow()" />
     </div>
 
     <div class="flex justify-between items-center mb-6">
@@ -162,10 +162,11 @@ function formatDate(dateStr) {
     </div>
 
     <DataTable v-else :value="customers" sortField="lastName" :sortOrder="1" :filters="filters" tableStyle="min-width: 50rem"
-    :globalFilterFields="['id', 'lastName', 'firstName', 'gender', 'birthDate']">
+    :globalFilterFields="['id', 'lastName', 'firstName', 'gender', 'birthDate']" paginator :rows="5"
+    :rowsPerPageOptions="[5, 10, 20, 50]" removable-sort>
         <template #header>
             <div class="flex justify-end gap-4">
-                <Button type="button" icon="pi pi-filter-slash" label="Clear" severity="secondary" outlined @click="clearFilter()" />
+                <Button type="button" icon="pi pi-filter-slash" label="Clear" severity="secondary" @click="clearFilter()" />
                 <IconField>
                     <InputIcon>
                         <i class="pi pi-search" />

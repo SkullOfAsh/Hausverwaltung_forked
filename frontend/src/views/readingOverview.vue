@@ -254,7 +254,7 @@ function openExportWindow(){
         </div>
 
         <div class="card flex justify-center mt-4 mb-6">
-            <Button @click="fetchReadings" label="Filtern" icon="pi pi-filter" class="mr-2"/>
+            <Button @click="fetchReadings" label="Filtern" icon="pi pi-filter" severity="secondary" class="px-4 py-2 mr-2"/>
         </div>
 
         <Message v-if="loading" severity="info" icon="pi pi-spin pi-spinner" class="mb-4">
@@ -268,7 +268,7 @@ function openExportWindow(){
 
             <Toolbar class="mb-6">
                 <template #start>
-                    <Button label="New" icon="pi pi-plus" class="mr-2" @click="openNew"/>
+                    <Button label="New" icon="pi pi-plus" class="px-4 py-2 mr-2" severity="secondary" @click="openNew"/>
                     <!--                    <Button label="Delete" icon="pi pi-trash" severity="danger" variant="outlined"-->
                     <!--                            @click="confirmDeleteSelected" :disabled="!selectedProducts || !selectedProducts.length"/>-->
                 </template>
