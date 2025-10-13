@@ -13,8 +13,9 @@ import Button from 'primevue/button';
 import InputText from 'primevue/inputtext';
 import InputIcon from 'primevue/inputicon';
 import IconField from 'primevue/iconfield';
-import 'primeicons/primeicons.css';
+import LoadingOverlay from './loadingWindow.vue'
 
+import 'primeicons/primeicons.css';
 
 
 const customers = ref([]);
@@ -100,7 +101,9 @@ function openExportWindow(){
     showExportWindow.value = true;
 }
 
-function importCustomer() {
+const importLoading = ref(false);
+
+async function importCustomer() {
     const input = document.createElement('input');
     input.type = 'file';
     input.accept = '.json, .xml, .csv';
@@ -111,11 +114,14 @@ function importCustomer() {
             return;
         }
 
+        importLoading.value = true;
         try {
             await importCustomerApi(file);
             await loadCustomers();
         } catch (error) {
             alert('Import failed: ' + error.message);
+        }finally{
+            importLoading.value = false;
         }
     };
 
@@ -131,15 +137,13 @@ function formatDate(dateStr) {
     return `${day}.${month}.${year}`;
 }
 
-
-
 </script>
 
 <template>
-<div class="p-6 max-w-6xl mx-auto">
+<div class="p-6 max-w-6xl mx-auto ">
     <div class="flex justify-end items-center mb-6 gap-4">
-        <Button type="button" icon="pi pi-file-import" label="Import" variant="outlined" @click="importCustomer()" />
-        <Button type="button" icon="pi pi-file-export" label="Export" variant="outlined" @click="openExportWindow()" />
+        <Button type="button" icon="pi pi-file-import" label="Import (CSV)" severity="secondary" @click="importCustomer()" />
+        <Button type="button" icon="pi pi-file-export" label="Export" severity="secondary" @click="openExportWindow()" />
     </div>
 
     <div class="flex justify-between items-center mb-6">
@@ -147,30 +151,27 @@ function formatDate(dateStr) {
     </div>
 
     <form @submit.prevent="addCustomer" class="mb-6 flex flex-wrap gap-4">
-        <input v-model="newCustomer.lastName" placeholder="Last Name" required/>
-        <input v-model="newCustomer.firstName" placeholder="First Name" required/>
-        <input v-model="newCustomer.gender" @input="newCustomer.gender = newCustomer.gender.toUpperCase()"
-               placeholder="Gender(W/M/D/U)" maxlength="1" required/>
-        <input v-model="newCustomer.birthDate" type="date" placeholder="Birthdate" />
-        <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded" style="cursor: pointer;">Add</button>
+        <InputText v-model="newCustomer.lastName" placeholder="Last Name" required />
+        <InputText v-model="newCustomer.firstName" placeholder="First Name" required />
+        <InputText v-model="newCustomer.gender" placeholder="Gender(W/M/D/U)" maxlength="1" @input="newCustomer.gender = newCustomer.gender.toUpperCase()" />
+        <InputText v-model="newCustomer.birthDate" type="date" placeholder="Birthdate" />
+        <Button type="submit" label="Add" severity="secondary" class="px-4 py-2" />
     </form>
 
-    <div v-if="loading" class="text-gray-500">
-        <div class="flex justify-center items-center h-screen">
-            <div class="flex flex-row gap-2">
-                <div class="w-4 h-4 rounded-full bg-blue-700 animate-bounce"></div>
-                <div class="w-4 h-4 rounded-full bg-blue-700 animate-bounce [animation-delay:-.3s]"></div>
-                <div class="w-4 h-4 rounded-full bg-blue-700 animate-bounce [animation-delay:-.5s]"></div>
-            </div>
-        </div>
+    <div v-if="loading" class="flex justify-center items-center h-screen">
+        <ProgressSpinner />
     </div>
-    <div v-else-if="error" class="text-red-600">{{ error }}</div>
+
+    <div v-else-if="error">
+        <span class="text-red-600 dark:text-red-400">{{ error }}</span>
+    </div>
 
     <DataTable v-else :value="customers" sortField="lastName" :sortOrder="1" :filters="filters" tableStyle="min-width: 50rem"
-    :globalFilterFields="['id', 'lastName', 'firstName', 'gender', 'birthDate']">
+    :globalFilterFields="['id', 'lastName', 'firstName', 'gender', 'birthDate']" paginator :rows="5"
+    :rowsPerPageOptions="[5, 10, 20, 50]" removable-sort>
         <template #header>
             <div class="flex justify-end gap-4">
-                <Button type="button" icon="pi pi-filter-slash" label="Clear" variant="outlined" @click="clearFilter()" />
+                <Button type="button" icon="pi pi-filter-slash" label="Clear" severity="secondary" @click="clearFilter()" />
                 <IconField>
                     <InputIcon>
                         <i class="pi pi-search" />
@@ -193,21 +194,20 @@ function formatDate(dateStr) {
 
         <Column header="EDIT">
             <template #body="slotProps">
-                <button @click="openEdit(slotProps.data)" class="text-blue-600 hover:underline" style="cursor: pointer;">
-                <i class="pi pi-pencil"></i></button>
+                <Button icon="pi pi-pencil" class="p-button-text" @click="openEdit(slotProps.data)" />
             </template>
         </Column>
         <Column header="DELETE">
             <template #body="slotProps">
-                <button @click="removeCustomer(slotProps.data.id)" class="text-red-600 hover:underline" style="cursor: pointer;">
-                <i class="pi pi-trash"></i></button>
+                <Button icon="pi pi-trash" class="p-button-text p-button-danger" @click="removeCustomer(slotProps.data.id)" />
             </template>
         </Column>
     </DataTable>
-
 
 </div>
 
 <CustomerDetail v-if="showDetailWindow" :customer="selectedCustomer" @close="showDetailWindow=false; loadCustomers()"/>
 <CustomerExport v-if="showExportWindow" @close="showExportWindow=false;"/>
+
+<LoadingOverlay :visible="importLoading" message="Importing customers, please wait..." />
 </template>

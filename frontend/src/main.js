@@ -11,6 +11,7 @@ import { definePreset } from '@primeuix/themes';
 //import 'primevue/resources/primevue.min.css'
 //import 'primevue/resources/themes/aura/theme.css'
 import 'primeicons/primeicons.css'
+import Tooltip from 'primevue/tooltip'
 
 //PrimeVue Components imports
 import DataTable from 'primevue/datatable';
@@ -48,16 +49,16 @@ const Noir = definePreset(Aura, {
             },
             dark: {
                 primary: {
-                    color: '{zinc.50}',
-                    inverseColor: '{zinc.950}',
-                    hoverColor: '{zinc.100}',
-                    activeColor: '{zinc.200}'
+                    color: '#f5f5f5',
+                    inverseColor: '#111111',
+                    hoverColor: '#dddddd',
+                    activeColor: '#bbbbbb'
                 },
                 highlight: {
-                    background: 'rgba(250, 250, 250, .16)',
-                    focusBackground: 'rgba(250, 250, 250, .24)',
-                    color: 'rgba(255,255,255,.87)',
-                    focusColor: 'rgba(255,255,255,.87)'
+                    background: '#333333',
+                    focusBackground: '#444444',
+                    color: '#f5f5f5',
+                    focusColor: '#f5f5f5'
                 }
             }
         }
@@ -77,9 +78,9 @@ app.use(PrimeVue, {
         }
     }
 });
+app.directive('tooltip', Tooltip)
 
 app.component('DataTable', DataTable);
 app.component('Column', Column);
 
 app.mount('#app');
-

@@ -19,9 +19,10 @@ public class Server {
         IDatabaseConnection dbConnection = new DatabaseConnection();
         dbConnection.openConnection("src/main/resources/db.properties");
 
-        ImportExportRest importExportRest = new ImportExportRest(dbConnection);
+        ImportExportRest importExportRestCustomer = new ImportExportRest(dbConnection);
         CustomerController customerController = new CustomerController(dbConnection);
         ReadingController readingController = new ReadingController(dbConnection);
+        swm.reading.ImportExportRest importExportRestReading = new swm.reading.ImportExportRest(dbConnection);
 
         Javalin app = Javalin.create(config -> {
             config.bundledPlugins.enableCors(cors -> {
@@ -33,9 +34,11 @@ public class Server {
         System.out.println("Start server");
         System.out.println(url);
 
-        importExportRest.registerRoutes(app);
+        importExportRestCustomer.registerRoutes(app);
         customerController.registerRoutes(app);
         readingController.registerRoutes(app);
+        importExportRestReading.registerRoutes(app);
+
 
         System.out.println("Ready for Requests....");
 

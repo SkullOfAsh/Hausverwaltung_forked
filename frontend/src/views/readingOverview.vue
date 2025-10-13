@@ -1,6 +1,6 @@
 <script setup>
 import {ref} from 'vue';
-import {getFilteredReadings, getReadingById, updateReading, deleteReading, createReading} from '../api/readingApi.js';
+import {getFilteredReadings, getReadingById, updateReading, deleteReading, createReading, importReadings} from '../api/readingApi.js';
 import ReadingDetail from './readingDetail.vue';
 import CreateReading from './createReading.vue';
 import {useToast} from 'primevue/usetoast';
@@ -20,9 +20,13 @@ import Toolbar from 'primevue/toolbar';
 import FileUpload from 'primevue/fileupload';
 import Dialog from "primevue/dialog";
 
+import ReadingExport from './ReadingExport.vue';
+import LoadingOverlay from './loadingWindow.vue'
+
 const readings = ref([]);
 const loading = ref(false);
 const error = ref(null);
+const showExportWindow = ref(false);
 
 const showDetailDialog = ref(false);
 const editingReading = ref(null);
@@ -152,14 +156,10 @@ const isValidUuid = () => uuidRegex.test(customer.value);
 // }
 
 function editReading(reading) {
-    editingReading.value = {...reading};
+    editingReading.value = reading;
     showDetailDialog.value = true;
 }
 
-
-function toggleDarkMode() {
-    document.documentElement.classList.toggle('my-app-dark');
-}
 
 function confirmDeleteProduct(reading) {
     if (confirm(`Are you sure you want to delete the reading with ID ${reading.id}?`)) {
@@ -174,11 +174,39 @@ function getInitials(customer) {
     return `${last}${first}`;
 }
 
+
+const importLoading = ref(false);
+
+async function importReadingFile() {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.csv, .json, .xml';
+
+    input.onchange = async () => {
+        const file = input.files[0];
+        if (!file) return;
+
+        importLoading.value = true;
+        try {
+            await importReadings(file);
+            await fetchReadings(); // Tabelle aktualisieren
+        } catch (error) {
+            alert('Import failed: ' + error.message);
+        }finally {
+            importLoading.value = false;
+        }
+    };
+
+    input.click();
+}
+
+function openExportWindow(){
+    showExportWindow.value = true;
+}
+
 </script>
 
 <template>
-
-    <Button label="Toggle Dark Mode" @click="toggleDarkMode()"/>
 
     <div class="p-6 max-w-6xl mx-auto">
         <h1 class="text-2xl font-bold mb-6">Reading Overview</h1>
@@ -233,7 +261,7 @@ function getInitials(customer) {
         </div>
 
         <div class="card flex justify-center mt-4 mb-6">
-            <Button @click="fetchReadings" label="Filtern" icon="pi pi-filter" class="mr-2"/>
+            <Button @click="fetchReadings" label="Filtern" icon="pi pi-filter" severity="secondary" class="px-4 py-2 mr-2"/>
         </div>
 
         <Message v-if="loading" severity="info" icon="pi pi-spin pi-spinner" class="mb-4">
@@ -247,15 +275,15 @@ function getInitials(customer) {
 
             <Toolbar class="mb-6">
                 <template #start>
-                    <Button label="New" icon="pi pi-plus" class="mr-2" @click="openNew"/>
+                    <Button label="New" icon="pi pi-plus" class="px-4 py-2 mr-2" severity="secondary" @click="openNew"/>
                     <!--                    <Button label="Delete" icon="pi pi-trash" severity="danger" variant="outlined"-->
                     <!--                            @click="confirmDeleteSelected" :disabled="!selectedProducts || !selectedProducts.length"/>-->
                 </template>
 
                 <template #end>
-                    <FileUpload mode="basic" accept="image/*" :maxFileSize="1000000" label="Import" customUpload
-                                chooseLabel="Import" class="mr-2" auto :chooseButtonProps="{ severity: 'secondary' }"/>
-                    <Button label="Export" icon="pi pi-upload" severity="secondary" @click="exportCSV($event)"/>
+                    <Button label="Import (CSV)" icon="pi pi-file-import" severity="secondary" class="mr-2"
+                                    @click="importReadingFile"/>
+                    <Button label="Export" icon="pi pi-file-export" severity="secondary" @click="openExportWindow"/>
                 </template>
             </Toolbar>
 
@@ -291,17 +319,11 @@ function getInitials(customer) {
                 <Column field="substitute" header="Substitute" sortable></Column>
                 <Column :exportable="false">
                     <template #body="slotProps">
-<!--                        <button @click="editReading(slotProps.data)" class="text-blue-600 hover:underline"-->
-<!--                                style="cursor: pointer;">-->
-<!--                            <i class="pi pi-pencil"></i></button>-->
                         <Button icon="pi pi-pencil" variant="outlined" rounded class="mr-0" @click="editReading(slotProps.data)" />
                     </template>
                 </Column>
                 <Column :exportable="false">
                     <template #body="slotProps">
-<!--                        <button @click="confirmDeleteReading(slotProps.data)" class="text-red-600 hover:underline"-->
-<!--                                style="cursor: pointer;">-->
-<!--                            <i class="pi pi-trash"></i></button>-->
                         <Button icon="pi pi-trash" variant="outlined" rounded severity="danger" @click="confirmDeleteProduct(slotProps.data)" />
                     </template>
                 </Column>
@@ -337,9 +359,18 @@ function getInitials(customer) {
         <!--            </tbody>-->
         <!--        </table>-->
     </div>
-    <ReadingDetail v-if="editingReading" :reading="editingReading" v-model:visible="showDetailDialog"
-                   @save="async (updatedReading) => { await updateReading(updatedReading); await fetchReadings(); }"
-                   @cancel="() => { showDetailDialog = false; }"/>
+<!--    <ReadingDetail v-if="editingReading" :reading="editingReading" v-model:visible="showDetailDialog"-->
+<!--                   @save="async (updatedReading) => { await updateReading(updatedReading); await fetchReadings(); }"-->
+<!--                   @cancel="() => { showDetailDialog = false; }"/>-->
+    <ReadingDetail v-if="showDetailDialog" :reading="editingReading" @close="showDetailDialog=false"></ReadingDetail>
 <!--    <CreateReading v-if="createReading" v-model:visible="showReadingDialog" @save="addReading"-->
 <!--                   @cancel="() => { showReadingDialog = false; }"/>-->
+
+    <ReadingExport
+        v-if="showExportWindow"
+        :readings="readings"
+        @close="showExportWindow=false;"
+    />
+
+    <LoadingOverlay :visible="importLoading" message="Importing readings, please wait..." />
 </template>

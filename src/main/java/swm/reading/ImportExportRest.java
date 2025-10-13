@@ -1,0 +1,71 @@
+package swm.reading;
+
+import io.javalin.Javalin;
+import io.javalin.http.Context;
+import io.javalin.http.UploadedFile;
+import swm.customer.CustomerDao;
+import swm.database.IDatabaseConnection;
+
+import java.io.File;
+import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
+import java.sql.Connection;
+import java.sql.SQLException;
+
+public class ImportExportRest {
+    private final ReadingDao readingDao;
+    private final CustomerDao customerDao;
+
+    public ImportExportRest(IDatabaseConnection dbConnection) throws SQLException {
+        Connection connection = dbConnection.getConnection();
+        this.readingDao = new ReadingDao(connection);
+        this.customerDao = new CustomerDao(connection);
+    }
+
+    public void registerRoutes(Javalin app) {
+        app.post("/readings/import", this::importReadings);
+    }
+
+    private void importReadings(Context ctx) {
+        File tempFile = null;
+        try {
+            UploadedFile uploadedFile = ctx.uploadedFile("file");
+            if (uploadedFile == null) {
+                ctx.status(400).result("No file uploaded");
+                return;
+            }
+
+            String originalFileName = uploadedFile.filename().toLowerCase();
+            if (!originalFileName.endsWith(".csv") || (!originalFileName.contains("heizung") && !originalFileName.contains("strom") && !originalFileName.contains("wasser"))) {
+                ctx.status(400).result("Invalid file name. Must contain 'heizung', 'strom', or 'wasser' and end with '.csv'");
+                return;
+            }
+
+            tempFile = File.createTempFile("upload-", "-" + uploadedFile.filename());
+            try (InputStream inputStream = uploadedFile.content()) {
+                Files.copy(inputStream, tempFile.toPath(), StandardCopyOption.REPLACE_EXISTING);
+            }
+
+            String format = ctx.formParam("format");
+            if (format == null || !format.equalsIgnoreCase("csv")) {
+                ctx.status(400).result("Invalid format. Only CSV is supported for readings.");
+                return;
+            }
+
+            ImportExport importer = new ImportExport(readingDao, customerDao);
+            importer.importReadings(tempFile, "csv");
+
+            ctx.status(200).result("Import successful!");
+        } catch (Exception e) {
+            e.printStackTrace();
+            ctx.status(500).result("Server error: " + e.getMessage());
+        } finally {
+            if (tempFile != null && tempFile.exists()) {
+                if (!tempFile.delete()) {
+                    System.err.println("Could not delete temporary file: " + tempFile.getAbsolutePath());
+                }
+            }
+        }
+    }
+}
