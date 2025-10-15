@@ -11,12 +11,19 @@ import java.sql.SQLException;
 
 public class Server {
 
-    public static void main(String[] args) throws SQLException {
-        startServer("http://localhost:8080/");
-    }
+    private static Javalin app;
+    private static IDatabaseConnection dbConnection;
 
+    /**
+     * Starts the REST server and registers all endpoints.
+     *
+     * @param url The base URL where the server is accessible
+     * @throws SQLException if the database connection fails
+     */
     public static void startServer(String url) throws SQLException {
-        IDatabaseConnection dbConnection = new DatabaseConnection();
+        System.out.println("Starte REST-API unter " + url);
+
+        dbConnection = new DatabaseConnection();
         dbConnection.openConnection("src/main/resources/db.properties");
 
         ImportExportRest importExportRestCustomer = new ImportExportRest(dbConnection);
@@ -24,34 +31,34 @@ public class Server {
         ReadingController readingController = new ReadingController(dbConnection);
         swm.reading.ImportExportRest importExportRestReading = new swm.reading.ImportExportRest(dbConnection);
 
-        Javalin app = Javalin.create(config -> {
-            config.bundledPlugins.enableCors(cors -> {
-                cors.addRule(it -> {
-                    it.anyHost();
-                });
-            });
+        app = Javalin.create(config -> {
+            config.bundledPlugins.enableCors(cors -> cors.addRule(it -> it.anyHost()));
+            config.router.contextPath = "/test/ressources";
         }).start(8080);
-        System.out.println("Start server");
-        System.out.println(url);
 
         importExportRestCustomer.registerRoutes(app);
         customerController.registerRoutes(app);
         readingController.registerRoutes(app);
         importExportRestReading.registerRoutes(app);
 
+        System.out.println("Server läuft auf " + url);
+    }
 
-        System.out.println("Ready for Requests....");
-
-        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+    /**
+     * Stops the running server and closes the database connection.
+     */
+    public static void stopServer() {
+        System.out.println("Stoppe Server...");
+        if (app != null) {
+            app.stop();
+        }
+        if (dbConnection != null) {
             try {
                 dbConnection.closeConnection();
             } catch (Exception e) {
                 e.printStackTrace();
             }
-        }));
-    }
-
-    public static void stopServer() {
-        System.out.println("Server stopped.");
+        }
+        System.out.println("Server wurde gestoppt.");
     }
 }
