@@ -1,7 +1,7 @@
 import axios from "axios";
 
 const api = axios.create({
-    baseURL: "http://localhost:8080/test/ressources",
+    baseURL: "http://localhost:8080/test/resources",
 });
 
 export const getCustomers = async () => {

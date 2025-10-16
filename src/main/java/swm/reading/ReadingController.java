@@ -39,7 +39,6 @@ public class ReadingController {
      */
     public void registerRoutes(Javalin app) {
         app.get("/readings/{uuid}", this::getReadingByUuid);
-        //app.get("/readings", this::getAllReadings);
         app.get("/readings", this::getReadingsByFilters);
         app.post("/readings", this::postReading);
         app.put("/readings/{uuid}", this::putReading);
