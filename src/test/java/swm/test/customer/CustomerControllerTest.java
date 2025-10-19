@@ -68,12 +68,16 @@ public class CustomerControllerTest extends DatabaseTestBase {
 
         dbConn.createAllTables();
 
+        //Factory Method -> initializes new Javalin-Application
         app = Javalin.create();
         customerController.registerRoutes(app);
 
+        //starts webserver -> 0 means there is no given port -> operating systems gives port automatically
         app.start(0);
 
+        //test-request will be sent to local server
         RestAssured.baseURI = "http://localhost";
+        //tells RestAssured the actual used port of the Javalin instance
         RestAssured.port = app.port();
 
         System.out.println("Starting CustomerController tests...");
@@ -94,7 +98,9 @@ public class CustomerControllerTest extends DatabaseTestBase {
 
     @AfterAll
     void tearDown() throws SQLException {
-        if (app != null) app.stop();
+        if (app != null){
+            app.stop();
+        }
         System.out.println("CustomerController testing finished!");
     }
 
@@ -105,6 +111,7 @@ public class CustomerControllerTest extends DatabaseTestBase {
         @Test
         @DisplayName("createCustomer - Successful without id")
         void createCustomer_successfulNoId() {
+            //defines request body -> information that are sent to server as http-post
             String jsonBody = """
                     {
                       "customer": {
@@ -116,6 +123,9 @@ public class CustomerControllerTest extends DatabaseTestBase {
                     }
                     """;
 
+            //given->starts request definition | contentType -> sets HTTP-Header -> so that server knows that it is json
+            //body -> sets json-text to request body | when -> leads to action | post -> executes http post request
+            //then -> switchin from request to checking the response | statusCode -> check if server answer is 201
             given().contentType("application/json").body(jsonBody).when().post("/customers")
                     .then().statusCode(201).body("firstName", equalTo("Falk"))
                     .body("lastName", equalTo("Penzkirschner")).body("gender", equalTo("M"))
@@ -538,6 +548,7 @@ public class CustomerControllerTest extends DatabaseTestBase {
         @Test
         @DisplayName("updateCustomer - Missing firstName")
         void updateCustomer_missingFirstName() {
+            //create customer
             String createJson = """
             {
               "customer": {
@@ -548,9 +559,14 @@ public class CustomerControllerTest extends DatabaseTestBase {
               }
             }
             """;
+
+            //--Request Post Customer--
+            //extract says I want a specific part of the answer, path says I want the id
             String id = given().contentType("application/json").body(createJson)
                     .when().post("/customers").then().statusCode(201).extract().path("id");
 
+
+            //prepare update Json and gives the id that was extracted just before
             String updateJson = String.format("""
             {
               "customer": {
@@ -562,6 +578,7 @@ public class CustomerControllerTest extends DatabaseTestBase {
             }
             """, id);
 
+            //request updating customer
             given().contentType("application/json").body(updateJson)
                     .when().put("/customers")
                     .then().statusCode(400).body(equalTo("Invalid customer object -> firstName is required"));

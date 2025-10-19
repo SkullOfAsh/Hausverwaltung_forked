@@ -40,6 +40,8 @@ public class CustomerController {
      * Registers all REST endpoints for customer operations.
      *
      * @param app Javalin application instance
+     * Endpoint-URL -> identifies the resource (customers)
+     * HTTP-Method -> Defines the kind of action on the resource
      */
     public void registerRoutes(Javalin app) {
         app.post("/customers", this::createCustomer);
@@ -52,7 +54,7 @@ public class CustomerController {
     /**
      * Parses the UUID from the path parameter.
      *
-     * @param ctx Javalin context
+     * @param ctx Javalin context --> used to access the HTTP request and response
      * @return UUID from the path
      * @throws BadRequestResponse if the format is invalid
      */
@@ -100,9 +102,11 @@ public class CustomerController {
      */
     private void createCustomer(Context ctx) {
         try {
-            //Liest den JSON-Request-Body und wandelt ihn in ein JSONObject um.
+            // Reads the JSON request body and converts it into a JSONObject
+            //body includes the object information (firstname, lastname,...) -> HTTP-Request-Body
             JSONObject jsonObject = new JSONObject(ctx.body());
-            //Validiert das JSON-Objekt gegen ein JSON-Schema (schemaCustomer), um sicherzustellen, dass es korrekt aufgebaut ist. Wenn es nicht passt, wird eine ValidationException ausgelöst.
+            // Validates the JSON object against a JSON schema (schemaCustomer) to ensure it is properly structured
+            // Throws a ValidationException if the validation fails
             validateJsonSchema(jsonObject, "customer.json", ctx);
 
             if (!jsonObject.has("customer") || jsonObject.isNull("customer")) {
@@ -110,7 +114,7 @@ public class CustomerController {
                 return;
             }
 
-            //Extrahiert das eigentliche Kundenobjekt aus dem JSON unter dem Schlüssel "customer"
+            // Extracts the actual customer object from the JSON under the key "customer"
             JSONObject jsonCustomer = jsonObject.getJSONObject("customer");
 
             if (!jsonCustomer.has("gender") || jsonCustomer.isNull("gender")
@@ -142,6 +146,7 @@ public class CustomerController {
                 customer.setBirthDate(LocalDate.parse(jsonCustomer.getString("birthDate")));
             }
 
+            //sends customer back to client and saves it in db
             customerDao.createCustomer(customer);
 
             ctx.status(201).json(customer);
@@ -221,6 +226,7 @@ public class CustomerController {
      */
     private void readAllCustomers(Context ctx) {
         try {
+            //get all Customers from DB
             List<Customer> customerList = customerDao.readAllCustomers();
             JSONArray jsonArray = new JSONArray();
 
@@ -239,12 +245,15 @@ public class CustomerController {
                 jsonArray.put(customerJson);
             }
 
+            //needed for right structure -> responseObject has the key customers
             JSONObject responseObject = new JSONObject();
             responseObject.put("customers", jsonArray);
 
             validateJsonSchema(responseObject, "customers.json", ctx);
 
-
+            //after setting the status -> sends the data back as an HTTP response
+            //Javalin doesn't know how to serialize responseObject -> toMap needed
+            // -> converts it to a normal java object
             ctx.status(200).json(responseObject.toMap());
 
 
@@ -260,7 +269,7 @@ public class CustomerController {
      * @throws SQLException if a database error occurs
      */
     private void readCustomer(Context ctx) throws SQLException {
-        UUID id = parseUuid(ctx); // wirft BadRequestResponse -> Javalin liefert 400
+        UUID id = parseUuid(ctx); //throws BadRequestResponse -> Javalin delivers 400
 
         Customer customerExist = customerDao.readCustomer(id);
         if (handleCustomerNotFound(ctx, customerExist)) return;
@@ -291,11 +300,12 @@ public class CustomerController {
      * @throws SQLException if a database error occurs
      */
     private void deleteCustomer(Context ctx) throws SQLException {
-        UUID id = parseUuid(ctx); // wirft BadRequestResponse -> 400
+        UUID id = parseUuid(ctx); // throws BadRequestResponse -> 400
 
         Customer customerExist = customerDao.readCustomer(id);
         if (handleCustomerNotFound(ctx, customerExist)) return;
 
+        //evaluate readings and its customer id with the customer that should be deleted
         List<Reading> allReadings = readingDao.readAllReadings(customerDao);
         List<Reading> readingsForCustomer = new ArrayList<>();
         for (Reading reading : allReadings) {
@@ -304,9 +314,12 @@ public class CustomerController {
             }
         }
 
+        //check if customer doesn't have any readings -> if yes -> delete it immediately
         if (readingsForCustomer.isEmpty()) {
             customerDao.deleteCustomer(id);
 
+            //builds jsonobject with customer data that just were deleted
+            //needed because frontend needs to delete it too
             JSONObject customerJson = new JSONObject();
             customerJson.put("uuid", customerExist.getId().toString());
             customerJson.put("firstName", customerExist.getFirstName());
@@ -326,10 +339,14 @@ public class CustomerController {
 
             validateJsonSchema(responseJson, "customerXReading.json", ctx);
 
+            //gives it to frontend
             ctx.status(200).json(responseJson.toMap());
+            //end method because customer has already been deleted
             return;
         }
 
+
+        //same as deleting a customer, but first sets the customer ID in its readings to null
         for (Reading reading : readingsForCustomer) {
             reading.setCustomer(null);
             readingDao.updateReading(reading.getId(), reading, customerDao);
