@@ -36,8 +36,7 @@ public class Server {
             // Enable CORS (Cross-Origin Resource Sharing) for all hosts
             // Allow requests from any website -> otherwise the browser could block access to the REST server
             config.bundledPlugins.enableCors(cors -> cors.addRule(it -> it.anyHost()));
-            // Set the base path for all routes, e.g., "/test/ressources/..."
-            config.router.contextPath = "/test/ressources";
+            config.router.contextPath = "/test/resources";
         }).start(8080);
 
         importExportRestCustomer.registerRoutes(app);
@@ -45,7 +44,17 @@ public class Server {
         readingController.registerRoutes(app);
         importExportRestReading.registerRoutes(app);
 
-        System.out.println("Server läuft auf " + url);
+        // Health check endpoints
+        app.get("/", ctx -> ctx.result("Server läuft").status(200));
+        app.get("/test/resources/", ctx -> ctx.result("Server läuft").status(200));
+
+        // CORS Preflight handling
+        app.options("/*", ctx -> {
+            ctx.header("Access-Control-Allow-Origin", "*");
+            ctx.header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
+            ctx.header("Access-Control-Allow-Headers", "Content-Type, Authorization");
+            ctx.status(200);
+        });
     }
 
     /**
