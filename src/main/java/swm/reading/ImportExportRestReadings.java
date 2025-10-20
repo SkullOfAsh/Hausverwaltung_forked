@@ -13,11 +13,11 @@ import java.nio.file.StandardCopyOption;
 import java.sql.Connection;
 import java.sql.SQLException;
 
-public class ImportExportRest {
+public class ImportExportRestReadings {
     private final ReadingDao readingDao;
     private final CustomerDao customerDao;
 
-    public ImportExportRest(IDatabaseConnection dbConnection) throws SQLException {
+    public ImportExportRestReadings(IDatabaseConnection dbConnection) throws SQLException {
         Connection connection = dbConnection.getConnection();
         this.readingDao = new ReadingDao(connection);
         this.customerDao = new CustomerDao(connection);
@@ -53,7 +53,7 @@ public class ImportExportRest {
                 return;
             }
 
-            ImportExport importer = new ImportExport(readingDao, customerDao);
+            ImportExportReadings importer = new ImportExportReadings(readingDao, customerDao);
             importer.importReadings(tempFile, "csv");
 
             ctx.status(200).result("Import successful!");

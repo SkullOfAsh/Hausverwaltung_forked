@@ -11,11 +11,11 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-public class ImportExport {
+public class ImportExportReadings {
     private final ReadingDao readingDao;
     private final CustomerDao customerDao;
 
-    public ImportExport(ReadingDao readingDao, CustomerDao customerDao) {
+    public ImportExportReadings(ReadingDao readingDao, CustomerDao customerDao) {
         this.readingDao = readingDao;
         this.customerDao = customerDao;
     }

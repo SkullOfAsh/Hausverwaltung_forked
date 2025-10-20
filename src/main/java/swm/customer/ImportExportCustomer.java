@@ -1,6 +1,5 @@
 package swm.customer;
 
-import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.MappingIterator;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
@@ -18,10 +17,10 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
 
-public class ImportExport {
+public class ImportExportCustomer {
     private final CustomerDao customerDao;
 
-    public ImportExport(CustomerDao customerDao){
+    public ImportExportCustomer(CustomerDao customerDao){
         this.customerDao = customerDao;
     }
 

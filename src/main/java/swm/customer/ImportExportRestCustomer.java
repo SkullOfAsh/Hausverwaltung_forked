@@ -12,10 +12,10 @@ import java.nio.file.StandardCopyOption;
 import java.sql.Connection;
 import java.sql.SQLException;
 
-public class ImportExportRest {
+public class ImportExportRestCustomer {
     private final CustomerDao customerDao;
 
-    public ImportExportRest(IDatabaseConnection dbConnection) throws SQLException {
+    public ImportExportRestCustomer(IDatabaseConnection dbConnection) throws SQLException {
         Connection connection = dbConnection.getConnection();
         this.customerDao = new CustomerDao(connection);
     }
@@ -50,7 +50,7 @@ public class ImportExportRest {
                 return;
             }
 
-            ImportExport importer = new ImportExport(customerDao);
+            ImportExportCustomer importer = new ImportExportCustomer(customerDao);
             importer.importCustomers(tempFile, format);
 
             ctx.status(200).result("Import successful!");
@@ -79,7 +79,7 @@ public class ImportExportRest {
             }
 
 
-            ImportExport exporter = new ImportExport(customerDao);
+            ImportExportCustomer exporter = new ImportExportCustomer(customerDao);
             String data = exporter.exportCustomers(format);
 
             switch (format) {
