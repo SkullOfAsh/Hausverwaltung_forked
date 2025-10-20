@@ -36,6 +36,7 @@ public class Server {
             // Enable CORS (Cross-Origin Resource Sharing) for all hosts
             // Allow requests from any website -> otherwise the browser could block access to the REST server
             config.bundledPlugins.enableCors(cors -> cors.addRule(it -> it.anyHost()));
+            // Set the base path for all routes, e.g., "/test/ressources/..."
             config.router.contextPath = "/test/resources";
         }).start(8080);
 

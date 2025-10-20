@@ -42,6 +42,7 @@ public class CustomerController {
      * @param app Javalin application instance
      * Endpoint-URL -> identifies the resource (customers)
      * HTTP-Method -> Defines the kind of action on the resource
+     * this::___->Controller-Handler
      */
     public void registerRoutes(Javalin app) {
         app.post("/customers", this::createCustomer);
@@ -105,6 +106,7 @@ public class CustomerController {
             // Reads the JSON request body and converts it into a JSONObject
             //body includes the object information (firstname, lastname,...) -> HTTP-Request-Body
             JSONObject jsonObject = new JSONObject(ctx.body());
+
             // Validates the JSON object against a JSON schema (schemaCustomer) to ensure it is properly structured
             // Throws a ValidationException if the validation fails
             validateJsonSchema(jsonObject, "customer.json", ctx);
@@ -146,9 +148,11 @@ public class CustomerController {
                 customer.setBirthDate(LocalDate.parse(jsonCustomer.getString("birthDate")));
             }
 
-            //sends customer back to client and saves it in db
+            //saves customer in db
             customerDao.createCustomer(customer);
 
+            //sends it back to the client
+            //Controller(Backend-Server)->Framework(ctx)->Client(Frontend)
             ctx.status(201).json(customer);
 
         } catch (ValidationException e) {
@@ -165,9 +169,15 @@ public class CustomerController {
      */
     private void updateCustomer(Context ctx) {
         try {
+            // Reads the JSON request body and converts it into a JSONObject
+            //body includes the object information (firstname, lastname,...) -> HTTP-Request-Body
             JSONObject jsonObject = new JSONObject(ctx.body());
+
+            // Validates the JSON object against a JSON schema (schemaCustomer) to ensure it is properly structured
+            // Throws a ValidationException if the validation fails
             validateJsonSchema(jsonObject, "customer.json", ctx);
 
+            // Extracts the actual customer object from the JSON under the key "customer"
             JSONObject customerJson = jsonObject.getJSONObject("customer");
 
             if (!customerJson.has("id") || customerJson.isNull("id") || customerJson.getString("id").isBlank()) {
@@ -210,6 +220,8 @@ public class CustomerController {
             }
 
             customerDao.updateCustomer(updatedCustomer);
+
+            //Controller(Backend-Server)->Framework(ctx)->Client(Frontend)
             ctx.status(200).result("Customer was updated");
 
         } catch (ValidationException e) {
@@ -269,10 +281,15 @@ public class CustomerController {
      * @throws SQLException if a database error occurs
      */
     private void readCustomer(Context ctx) throws SQLException {
-        UUID id = parseUuid(ctx); //throws BadRequestResponse -> Javalin delivers 400
+        UUID id = parseUuid(ctx); //throws BadRequestResponse -> Javalin delivers 400 if format invalid
 
         Customer customerExist = customerDao.readCustomer(id);
-        if (handleCustomerNotFound(ctx, customerExist)) return;
+
+        //if customer does not exist -> 404 to client
+        if (handleCustomerNotFound(ctx, customerExist)){
+            return;
+        }
+
 
         JSONObject customerJson = new JSONObject();
         customerJson.put("id", customerExist.getId().toString());
@@ -286,10 +303,16 @@ public class CustomerController {
         }
 
         JSONObject jsonObject = new JSONObject();
+        //response json with key "customer"
         jsonObject.put("customer", customerJson);
 
+        // Validates the JSON object against a JSON schema (schemaCustomer) to ensure it is properly structured
+        // Throws a ValidationException if the validation fails
         validateJsonSchema(jsonObject, "customer.json", ctx);
 
+        //after setting the status -> sends the data back as an HTTP response
+        //Javalin doesn't know how to serialize responseObject -> toMap needed
+        // -> converts it to a normal java object
         ctx.status(200).json(jsonObject.toMap());
     }
 
@@ -300,10 +323,14 @@ public class CustomerController {
      * @throws SQLException if a database error occurs
      */
     private void deleteCustomer(Context ctx) throws SQLException {
-        UUID id = parseUuid(ctx); // throws BadRequestResponse -> 400
+        UUID id = parseUuid(ctx); //throws BadRequestResponse -> Javalin delivers 400 if format invalid
 
         Customer customerExist = customerDao.readCustomer(id);
-        if (handleCustomerNotFound(ctx, customerExist)) return;
+
+        //if customer does not exist -> 404 to client
+        if (handleCustomerNotFound(ctx, customerExist)){
+            return;
+        }
 
         //evaluate readings and its customer id with the customer that should be deleted
         List<Reading> allReadings = readingDao.readAllReadings(customerDao);
@@ -314,7 +341,7 @@ public class CustomerController {
             }
         }
 
-        //check if customer doesn't have any readings -> if yes -> delete it immediately
+        //check if customer doesn't have any readings -> if yes -> delete the customer immediately
         if (readingsForCustomer.isEmpty()) {
             customerDao.deleteCustomer(id);
 
@@ -331,7 +358,7 @@ public class CustomerController {
                 customerJson.put("birthDate", JSONObject.NULL);
             }
 
-            JSONArray readingsArray = new JSONArray(); // leer
+            JSONArray readingsArray = new JSONArray(); // empty
 
             JSONObject responseJson = new JSONObject();
             responseJson.put("customer", customerJson);
@@ -339,7 +366,9 @@ public class CustomerController {
 
             validateJsonSchema(responseJson, "customerXReading.json", ctx);
 
-            //gives it to frontend
+            //after setting the status -> sends the data back as an HTTP response
+            //Javalin doesn't know how to serialize responseObject -> toMap needed
+            // -> converts it to a normal java object
             ctx.status(200).json(responseJson.toMap());
             //end method because customer has already been deleted
             return;
@@ -354,6 +383,8 @@ public class CustomerController {
 
         customerDao.deleteCustomer(id);
 
+        //builds jsonobject with customer data that just were deleted
+        //needed because frontend needs to delete it too
         JSONObject customerJson = new JSONObject();
         customerJson.put("uuid", customerExist.getId().toString());
         customerJson.put("firstName", customerExist.getFirstName());
@@ -366,6 +397,7 @@ public class CustomerController {
         }
 
         JSONArray readingsArray = new JSONArray();
+        //array to tell frontend which readings belonged to customer and need to be changed
         for (Reading reading : readingsForCustomer) {
             JSONObject r = new JSONObject();
             r.put("uuid", reading.getId().toString());
@@ -380,11 +412,16 @@ public class CustomerController {
         }
 
         JSONObject responseJson = new JSONObject();
+        //response json with key "customer"
         responseJson.put("customer", customerJson);
+        //response json with key "readings"
         responseJson.put("readings", readingsArray);
 
         validateJsonSchema(responseJson, "customerXReading.json", ctx);
 
+        //after setting the status -> sends the data back as an HTTP response
+        //Javalin doesn't know how to serialize responseObject -> toMap needed
+        // -> converts it to a normal java object
         ctx.status(200).json(responseJson.toMap());
     }
 }
