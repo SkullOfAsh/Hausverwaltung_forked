@@ -1,9 +1,10 @@
 package swm.server;
 
 import io.javalin.Javalin;
+import swm.reading.ImportExportRestReadings;
 import swm.reading.ReadingController;
 import swm.customer.CustomerController;
-import swm.customer.ImportExportRest;
+import swm.customer.ImportExportRestCustomer;
 import swm.database.DatabaseConnection;
 import swm.database.IDatabaseConnection;
 
@@ -22,15 +23,10 @@ public class Server {
      * @throws SQLException if the database connection fails
      */
     public static void startServer(String url) throws SQLException {
-        System.out.println("Starte REST-API unter " + url);
+        System.out.println("Starting REST-API: " + url);
 
         dbConnection = new DatabaseConnection();
         dbConnection.openConnection("src/main/resources/db.properties");
-
-        ImportExportRest importExportRestCustomer = new ImportExportRest(dbConnection);
-        CustomerController customerController = new CustomerController(dbConnection);
-        ReadingController readingController = new ReadingController(dbConnection);
-        swm.reading.ImportExportRest importExportRestReading = new swm.reading.ImportExportRest(dbConnection);
 
         app = Javalin.create(config -> {
             // Enable CORS (Cross-Origin Resource Sharing) for all hosts
@@ -40,14 +36,13 @@ public class Server {
             config.router.contextPath = "/test/resources";
         }).start(8080);
 
-        importExportRestCustomer.registerRoutes(app);
-        customerController.registerRoutes(app);
-        readingController.registerRoutes(app);
-        importExportRestReading.registerRoutes(app);
+        new ImportExportRestReadings(dbConnection).registerRoutes(app);
+        new ImportExportRestCustomer(dbConnection).registerRoutes(app);
+        new CustomerController(dbConnection).registerRoutes(app);
+        new ReadingController(dbConnection).registerRoutes(app);
 
-        // Health check endpoints
-        app.get("/", ctx -> ctx.result("Server läuft").status(200));
-        app.get("/test/resources/", ctx -> ctx.result("Server läuft").status(200));
+        // Health check
+        app.get("/", ctx -> ctx.result("Server is running").status(200));
 
         // CORS Preflight handling
         app.options("/*", ctx -> {
@@ -62,7 +57,7 @@ public class Server {
      * Stops the running server and closes the database connection.
      */
     public static void stopServer() {
-        System.out.println("Stoppe Server...");
+        System.out.println("Stopping Server...");
         if (app != null) {
             app.stop();
         }
@@ -73,6 +68,6 @@ public class Server {
                 e.printStackTrace();
             }
         }
-        System.out.println("Server wurde gestoppt.");
+        System.out.println("Server stopped.");
     }
 }
