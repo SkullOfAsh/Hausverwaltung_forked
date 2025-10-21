@@ -39,12 +39,30 @@ public class ReadingControllerTest extends DatabaseTestBase {
         }
 
         IDatabaseConnection db = new IDatabaseConnection() {
-            @Override public void openConnection(String filename) {}
-            @Override public void createAllTables() {}
-            @Override public void removeAllTables() {}
-            @Override public void truncateAllTables() {}
-            @Override public void closeConnection() {}
-            @Override public Connection getConnection() { return connection; }
+            @Override
+            public void openConnection(String filename) {
+            }
+
+            @Override
+            public void createAllTables() {
+            }
+
+            @Override
+            public void removeAllTables() {
+            }
+
+            @Override
+            public void truncateAllTables() {
+            }
+
+            @Override
+            public void closeConnection() {
+            }
+
+            @Override
+            public Connection getConnection() {
+                return connection;
+            }
         };
 
         customerDao = new CustomerDao(connection);
@@ -210,4 +228,40 @@ public class ReadingControllerTest extends DatabaseTestBase {
                 .body("error", equalTo("Reading not found"));
     }
 
+    @Test
+    @Order(10)
+    public void testGetReadingByUuid_invalidUUID() {
+        when()
+                .get("/readings/INVALID-UUID")
+                .then()
+                .statusCode(400)
+                .body("error", equalTo("Invalid UUID format"));
+    }
+
+    @Test
+    @Order(11)
+    public void testGetReadings_invalidDateFormat() {
+        given()
+                .queryParam("start", "2025-13-99") // ungültiges Datum
+                .when()
+                .get("/readings")
+                .then()
+                .statusCode(400)
+                .body("error", containsString("Invalid date format"));
+    }
+
+    @Test
+    @Order(12)
+    public void testPostReading_invalidBody() {
+        JSONObject invalidReading = new JSONObject() // kein gültiger Kunde etc.
+                .put("meterId", "M-FAIL");
+
+        given()
+                .contentType(ContentType.JSON)
+                .body(invalidReading.toString())
+                .when()
+                .post("/readings")
+                .then()
+                .statusCode(anyOf(is(400), is(500))); // abhängig von Schema/DAO-Verhalten
+    }
 }

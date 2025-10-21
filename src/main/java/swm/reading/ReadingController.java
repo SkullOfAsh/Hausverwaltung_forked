@@ -46,51 +46,44 @@ public class ReadingController {
     }
 
     /**
-     * Parses UUID from path parameter.
+     * Parses the UUID path parameter or sends a 400 error if the format is invalid.
      *
-     * @param ctx Javalin context
-     * @return UUID from path
-     * @throws IllegalArgumentException if format is invalid
+     * @param ctx Javalin context containing the path parameter
+     * @return Parsed UUID or null if parsing failed (in which case an error response has been sent)
      */
-    private UUID parseUuid(Context ctx) {
-        return UUID.fromString(ctx.pathParam("uuid"));
-    }
-
-    /**
-     * Parses date from query parameter or returns default.
-     *
-     * @param ctx          Javalin context
-     * @param paramName    Name of query parameter
-     * @param defaultValue Default date if missing
-     * @return Parsed LocalDate
-     * @throws IllegalArgumentException if format is invalid
-     */
-    private LocalDate parseDate(Context ctx, String paramName, LocalDate defaultValue) {
-        String dateParam = ctx.queryParam(paramName);
-        if (dateParam == null || dateParam.isEmpty()) {
-            return defaultValue;
-        }
+    private UUID parseUuidOrSendError(Context ctx) {
         try {
-            return LocalDate.parse(dateParam);
-        } catch (DateTimeParseException e) {
-            throw new IllegalArgumentException(
-                    "Invalid date format for " + paramName + ", expected yyyy-MM-dd"
-            );
+            return UUID.fromString(ctx.pathParam("uuid"));
+        } catch (IllegalArgumentException e) {
+            sendError(ctx, 400, "Invalid UUID format");
+            return null;
         }
     }
 
     /**
-     * Validates object against JSON schema.
+     * Validates the request body against a JSON schema and returns the deserialized object.
      *
-     * @param obj        Object to validate
-     * @param schemaName Name of schema file
-     * @param ctx        Javalin context
+     * @param ctx        Javalin context containing the request body
+     * @param clazz      Target class to deserialize the body into
+     * @param schemaName Name of the JSON schema to validate against
+     * @param <T>        Type of the deserialized object
+     * @return Deserialized object of type T
+     * @throws org.json.JSONException if construction of the JSON object fails
      */
-    private void validateJsonSchema(Object obj, String schemaName, Context ctx) {
+    private <T> T validateAndReturn(Context ctx, Class<T> clazz, String schemaName) {
+        T obj = ctx.bodyAsClass(clazz);
         SchemaValidator validator = new SchemaValidator();
         validator.validateSchema(new JSONObject(obj), schemaName, ctx);
+        return obj;
     }
 
+    /**
+     * Sends a JSON error response with the given HTTP status and message.
+     *
+     * @param ctx     Javalin context used to send the response
+     * @param status  HTTP status code to send
+     * @param message Error message to include in the response body
+     */
     private void sendError(Context ctx, int status, String message) {
         ctx.status(status);
         ctx.contentType("application/json");
@@ -98,11 +91,11 @@ public class ReadingController {
     }
 
     /**
-     * Handles 404 error if Reading not found.
+     * Checks whether a Reading object is null and sends a 404 response if so.
      *
-     * @param ctx     Javalin context
-     * @param reading Reading object
-     * @return true if not found, false otherwise
+     * @param ctx     Javalin context used to send the response
+     * @param reading Reading object to check
+     * @return true if the reading was null and a 404 was sent, false otherwise
      */
     private boolean handleReadingNotFound(Context ctx, Reading reading) {
         if (reading == null) {
@@ -113,34 +106,51 @@ public class ReadingController {
     }
 
     /**
-     * Handles GET /readings/{uuid}: Returns a single Reading by UUID.
+     * Parses a date query parameter or returns a default value.
      *
-     * @param ctx Javalin context
-     * @throws SQLException if database error occurs
+     * @param ctx          Javalin context containing the query parameter
+     * @param paramName    Name of the query parameter to parse
+     * @param defaultValue Value to return if the parameter is missing or empty
+     * @return Parsed LocalDate or the provided defaultValue
+     * @throws IllegalArgumentException if the date format is invalid (expected yyyy-MM-dd)
+     */
+    private LocalDate parseDate(Context ctx, String paramName, LocalDate defaultValue) {
+        String dateParam = ctx.queryParam(paramName);
+        if (dateParam == null || dateParam.isEmpty()) return defaultValue;
+        try {
+            return LocalDate.parse(dateParam);
+        } catch (DateTimeParseException e) {
+            throw new IllegalArgumentException(
+                    "Invalid date format for " + paramName + ", expected yyyy-MM-dd"
+            );
+        }
+    }
+
+    /**
+     * Handles GET /readings/{uuid}: retrieves a single Reading by UUID, validates its schema and returns it.
+     *
+     * @param ctx Javalin context for the request and response
+     * @throws SQLException if a database access error occurs
      */
     private void getReadingByUuid(Context ctx) throws SQLException {
-        UUID uuid;
-        try {
-            uuid = parseUuid(ctx);
-        } catch (IllegalArgumentException e) {
-            sendError(ctx, 400, "Invalid UUID format");
-            return;
-        }
+        UUID uuid = parseUuidOrSendError(ctx);
+        if (uuid == null) return;
 
         Reading reading = readingDao.readReading(uuid, customerDao);
         if (handleReadingNotFound(ctx, reading)) return;
 
-        validateJsonSchema(reading, "reading.json", ctx);
-        ctx.status(200);
-        ctx.contentType("application/json");
-        ctx.json(reading);
+        SchemaValidator validator = new SchemaValidator();
+        validator.validateSchema(new JSONObject(reading), "reading.json", ctx);
+
+        ctx.status(200).contentType("application/json").json(reading);
     }
 
     /**
-     * Handles GET /readings: Returns filtered list of Readings.
+     * Handles GET /readings with optional filters: customer, start, end, kindOfMeter.
+     * Parses and validates query parameters, fetches readings and validates the response schema.
      *
-     * @param ctx Javalin context
-     * @throws SQLException if database error occurs
+     * @param ctx Javalin context for the request and response
+     * @throws SQLException if a database access error occurs
      */
     private void getReadingsByFilters(Context ctx) throws SQLException {
         UUID customerId = null;
@@ -168,87 +178,71 @@ public class ReadingController {
         String kindOfMeter = ctx.queryParam("kindOfMeter");
         List<Reading> readings = readingDao.getFilteredReadings(customerDao, customerId, startDate, endDate, kindOfMeter);
 
-        validateJsonSchema(readings, "readings.json", ctx);
-        ctx.status(200);
-        ctx.contentType("application/json");
-        ctx.json(readings);
+        SchemaValidator validator = new SchemaValidator();
+        validator.validateSchema(new JSONObject().put("readings", readings), "readings.json", ctx);
+
+        ctx.status(200).contentType("application/json").json(readings);
     }
 
     /**
-     * Handles POST /readings: Creates a new Reading.
+     * Handles POST /readings: validates request body, creates a new Reading and returns it.
      *
-     * @param ctx Javalin context
+     * @param ctx Javalin context for the request and response
      */
     private void postReading(Context ctx) {
-        Reading reading = ctx.bodyAsClass(Reading.class);
-        validateJsonSchema(reading, "reading.json", ctx);
+        Reading reading = validateAndReturn(ctx, Reading.class, "reading.json");
 
         try {
             Reading result = readingDao.createReading(reading, customerDao);
-            ctx.status(201);
-            ctx.contentType("application/json");
-            ctx.json(result);
+            ctx.status(201).contentType("application/json").json(result);
         } catch (SQLException e) {
             sendError(ctx, 400, "Failed to create reading: " + e.getMessage());
         }
     }
 
     /**
-     * Handles PUT /readings/{uuid}: Updates an existing Reading.
+     * Handles PUT /readings/{uuid}: validates UUID and body, updates an existing Reading.
      *
-     * @param ctx Javalin context
-     * @throws SQLException if database error occurs
+     * @param ctx Javalin context for the request and response
+     * @throws SQLException if a database access error occurs
      */
     private void putReading(Context ctx) throws SQLException {
-        UUID uuid;
-        try {
-            uuid = parseUuid(ctx);
-        } catch (IllegalArgumentException e) {
-            sendError(ctx, 400, "Invalid UUID format");
-            return;
-        }
+        UUID uuid = parseUuidOrSendError(ctx);
+        if (uuid == null) return;
 
         Reading existing = readingDao.readReading(uuid, customerDao);
         if (handleReadingNotFound(ctx, existing)) return;
 
-        Reading reading = ctx.bodyAsClass(Reading.class);
-        validateJsonSchema(reading, "reading.json", ctx);
+        Reading reading = validateAndReturn(ctx, Reading.class, "reading.json");
 
         try {
             readingDao.updateReading(uuid, reading, customerDao);
-            ctx.status(200);
-            ctx.contentType("text/plain");
-            ctx.result("Reading updated successfully");
+            ctx.status(200).contentType("text/plain").result("Reading updated successfully");
         } catch (SQLException e) {
             sendError(ctx, 400, "Failed to update reading: " + e.getMessage());
         }
     }
 
     /**
-     * Handles DELETE /readings/{uuid}: Deletes a Reading by UUID.
+     * Handles DELETE /readings/{uuid}: validates UUID, confirms existence, validates schema and deletes the Reading.
      *
-     * @param ctx Javalin context
-     * @throws SQLException if database error occurs
+     * @param ctx Javalin context for the request and response
+     * @throws SQLException if a database access error occurs
      */
     private void deleteReading(Context ctx) throws SQLException {
-        UUID uuid;
-        try {
-            uuid = parseUuid(ctx);
-        } catch (IllegalArgumentException e) {
-            sendError(ctx, 400, "Invalid UUID format");
-            return;
-        }
+        UUID uuid = parseUuidOrSendError(ctx);
+        if (uuid == null) return;
 
         Reading reading = readingDao.readReading(uuid, customerDao);
         if (handleReadingNotFound(ctx, reading)) return;
 
-        validateJsonSchema(reading, "reading.json", ctx);
+        SchemaValidator validator = new SchemaValidator();
+        validator.validateSchema(new JSONObject(reading), "reading.json", ctx);
 
         try {
             readingDao.deleteReading(uuid);
-            ctx.status(200);
-            ctx.contentType("application/json");
-            ctx.result(new JSONObject().put("message", "Reading deleted successfully").toString());
+            ctx.status(200).contentType("application/json")
+                    .result(new JSONObject().put("message", "Reading deleted successfully").toString());
         } catch (SQLException e) {
             sendError(ctx, 400, "Failed to delete reading: " + e.getMessage());
         }
