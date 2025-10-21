@@ -1,11 +1,11 @@
 meta {
   name: postReading
   type: http
-  seq: 6
+  seq: 3
 }
 
 post {
-  url: {{protocol}}{{baseUri}}{{port}}/readings
+  url: {{protocol}}{{baseUri}}{{port}}/test/resources/readings/
   body: json
   auth: inherit
 }
@@ -13,7 +13,7 @@ post {
 body:json {
   {
       "customer": {
-        "id": "cae12b4c-3d7e-4d84-a8bf-139ee7a44804"
+        "id": "cce8555d-17ed-4221-a6c7-877aa5abee27"
       },
       "dateOfReading": "2025-08-07",
       "comment": null,

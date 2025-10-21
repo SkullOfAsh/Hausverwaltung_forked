@@ -1,11 +1,11 @@
 meta {
   name: putReading
   type: http
-  seq: 8
+  seq: 2
 }
 
 put {
-  url: {{protocol}}{{baseUri}}{{port}}/readings/16414658-68bf-4054-b8cd-02968f28b7b3
+  url: {{protocol}}{{baseUri}}{{port}}/test/resources/readings/9119c986-2962-4f01-bb7f-3a23ce5679fe
   body: json
   auth: inherit
 }
@@ -13,7 +13,7 @@ put {
 body:json {
   {
       "customer": {
-        "id": "ec617965-88b4-4721-8158-ee36c38e4db3"
+        "id": "cce8555d-17ed-4221-a6c7-877aa5abee27"
       },
       "dateOfReading": "2021-09-01",
       "comment": null,

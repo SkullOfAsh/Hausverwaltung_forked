@@ -1,0 +1,26 @@
+meta {
+  name: postCustomer
+  type: http
+  seq: 12
+}
+
+post {
+  url: {{protocol}}{{baseUri}}{{port}}/test/resources/customers
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+      "customer": {
+        "firstName": "Max",
+        "lastName": "Mustermann",
+        "gender": "M",
+        "birthDate": "1980-01-01"
+      }
+  }
+}
+
+settings {
+  encodeUrl: true
+}

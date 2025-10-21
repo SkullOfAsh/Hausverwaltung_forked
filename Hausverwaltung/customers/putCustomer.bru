@@ -1,0 +1,27 @@
+meta {
+  name: putCustomer
+  type: http
+  seq: 12
+}
+
+put {
+  url: {{protocol}}{{baseUri}}{{port}}/test/resources/customers/ed3ec092-9ba5-421c-b6c8-e2d513fba50f
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+      "customer": {
+        "id": "11111111-1111-1111-1111-111111111111",
+        "firstName": "Max",
+        "lastName": "Mustermann",
+        "gender": "MALE",
+        "birthDate": "1980-01-01"
+      }
+  }
+}
+
+settings {
+  encodeUrl: true
+}
