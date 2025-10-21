@@ -22,6 +22,7 @@ public class SchemaValidator {
      */
     public Schema validateSchema(JSONObject validateObject, String schemaFile, Context ctx) {
         try (InputStream inputStream = getClass().getResourceAsStream("/schemas/" + schemaFile)) {
+            //Tokener -> reads raw data from input stream (Schema)
             JSONObject rawSchema = new JSONObject(new JSONTokener(inputStream));
             Schema schema = SchemaLoader.load(rawSchema);
             try {
