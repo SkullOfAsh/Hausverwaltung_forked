@@ -57,7 +57,8 @@ export const createReading = async (readingData) => {
 
 export const updateReading = async (id, readingData) => {
     try {
-        const response = await api.put(`/readings/${id}`, readingData);
+        const wrapper = {reading: readingData};
+        const response = await api.put(`/readings/${id}`, wrapper);
         return response.data;
     } catch (error) {
         console.error(`Error updating reading with ID ${id}:`, error);

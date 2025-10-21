@@ -91,6 +91,12 @@ public class ReadingController {
         validator.validateSchema(new JSONObject(obj), schemaName, ctx);
     }
 
+    private void sendError(Context ctx, int status, String message) {
+        ctx.status(status);
+        ctx.contentType("application/json");
+        ctx.result(new JSONObject().put("error", message).toString());
+    }
+
     /**
      * Handles 404 error if Reading not found.
      *
@@ -100,8 +106,7 @@ public class ReadingController {
      */
     private boolean handleReadingNotFound(Context ctx, Reading reading) {
         if (reading == null) {
-            ctx.status(404);
-            ctx.json(new JSONObject().put("error", "Reading not found"));
+            sendError(ctx, 404, "Reading not found");
             return true;
         }
         return false;
@@ -114,12 +119,21 @@ public class ReadingController {
      * @throws SQLException if database error occurs
      */
     private void getReadingByUuid(Context ctx) throws SQLException {
-        UUID uuid = parseUuid(ctx);
+        UUID uuid;
+        try {
+            uuid = parseUuid(ctx);
+        } catch (IllegalArgumentException e) {
+            sendError(ctx, 400, "Invalid UUID format");
+            return;
+        }
+
         Reading reading = readingDao.readReading(uuid, customerDao);
         if (handleReadingNotFound(ctx, reading)) return;
+
         validateJsonSchema(reading, "reading.json", ctx);
-        ctx.json(reading);
         ctx.status(200);
+        ctx.contentType("application/json");
+        ctx.json(reading);
     }
 
     /**
@@ -131,11 +145,12 @@ public class ReadingController {
     private void getReadingsByFilters(Context ctx) throws SQLException {
         UUID customerId = null;
         String customerParam = ctx.queryParam("customer");
+
         if (customerParam != null && !customerParam.isEmpty()) {
             try {
                 customerId = UUID.fromString(customerParam);
             } catch (IllegalArgumentException e) {
-                ctx.status(400).json(new JSONObject().put("error", "Invalid customer UUID format"));
+                sendError(ctx, 400, "Invalid customer UUID format");
                 return;
             }
         }
@@ -146,15 +161,17 @@ public class ReadingController {
             startDate = parseDate(ctx, "start", null);
             endDate = parseDate(ctx, "end", LocalDate.now());
         } catch (IllegalArgumentException e) {
-            ctx.status(400).json(new JSONObject().put("error", e.getMessage()));
+            sendError(ctx, 400, "Invalid date format");
             return;
         }
 
         String kindOfMeter = ctx.queryParam("kindOfMeter");
         List<Reading> readings = readingDao.getFilteredReadings(customerDao, customerId, startDate, endDate, kindOfMeter);
+
         validateJsonSchema(readings, "readings.json", ctx);
-        ctx.json(readings);
         ctx.status(200);
+        ctx.contentType("application/json");
+        ctx.json(readings);
     }
 
     /**
@@ -167,12 +184,12 @@ public class ReadingController {
         validateJsonSchema(reading, "reading.json", ctx);
 
         try {
-            Reading readingResult = readingDao.createReading(reading, customerDao);
+            Reading result = readingDao.createReading(reading, customerDao);
             ctx.status(201);
-            ctx.json(readingResult);
+            ctx.contentType("application/json");
+            ctx.json(result);
         } catch (SQLException e) {
-            ctx.status(400);
-            ctx.json(new JSONObject().put("error", "Failed to create reading: " + e.getMessage()));
+            sendError(ctx, 400, "Failed to create reading: " + e.getMessage());
         }
     }
 
@@ -183,26 +200,28 @@ public class ReadingController {
      * @throws SQLException if database error occurs
      */
     private void putReading(Context ctx) throws SQLException {
-        UUID uuid = parseUuid(ctx);
-        Reading existingReading = readingDao.readReading(uuid, customerDao);
-        if (handleReadingNotFound(ctx, existingReading)) return;
+        UUID uuid;
+        try {
+            uuid = parseUuid(ctx);
+        } catch (IllegalArgumentException e) {
+            sendError(ctx, 400, "Invalid UUID format");
+            return;
+        }
+
+        Reading existing = readingDao.readReading(uuid, customerDao);
+        if (handleReadingNotFound(ctx, existing)) return;
 
         Reading reading = ctx.bodyAsClass(Reading.class);
         validateJsonSchema(reading, "reading.json", ctx);
 
-        Reading readingResult = null;
         try {
-            readingResult = readingDao.updateReading(uuid, reading, customerDao);
+            readingDao.updateReading(uuid, reading, customerDao);
+            ctx.status(200);
+            ctx.contentType("text/plain");
+            ctx.result("Reading updated successfully");
         } catch (SQLException e) {
-            ctx.status(400);
-            ctx.json(new JSONObject().put("error", "Failed to update reading: " + e.getMessage()));
-            return;
+            sendError(ctx, 400, "Failed to update reading: " + e.getMessage());
         }
-
-        ctx.status(200);
-        //ctx.json(readingResult);
-        ctx.contentType("text/plain");
-        ctx.result("Reading updated successfully");
     }
 
     /**
@@ -212,19 +231,26 @@ public class ReadingController {
      * @throws SQLException if database error occurs
      */
     private void deleteReading(Context ctx) throws SQLException {
-        UUID uuid = parseUuid(ctx);
+        UUID uuid;
+        try {
+            uuid = parseUuid(ctx);
+        } catch (IllegalArgumentException e) {
+            sendError(ctx, 400, "Invalid UUID format");
+            return;
+        }
+
         Reading reading = readingDao.readReading(uuid, customerDao);
         if (handleReadingNotFound(ctx, reading)) return;
+
         validateJsonSchema(reading, "reading.json", ctx);
 
         try {
             readingDao.deleteReading(uuid);
+            ctx.status(200);
+            ctx.contentType("application/json");
+            ctx.result(new JSONObject().put("message", "Reading deleted successfully").toString());
         } catch (SQLException e) {
-            ctx.status(400);
-            ctx.json(new JSONObject().put("error", "Failed to delete reading: " + e.getMessage()));
-            return;
+            sendError(ctx, 400, "Failed to delete reading: " + e.getMessage());
         }
-        ctx.json(reading);
-        ctx.status(200);
     }
 }

@@ -20,7 +20,7 @@ public abstract class DatabaseTestBase {
      * @throws Exception if loading properties or database setup fails
      */
     @BeforeAll
-    static void globalSetup() throws Exception {
+    public static void globalSetup() throws Exception {
         String filename = "src/test/resources/db_test.properties";
         Properties prop = new Properties();
         try (FileInputStream fis = new FileInputStream("src/test/resources/db_test.properties")) {
@@ -49,7 +49,7 @@ public abstract class DatabaseTestBase {
      * @throws Exception if closing, the connection fails
      */
     @AfterAll
-    static void globalTeardown() throws Exception {
+    public static void globalTeardown() throws Exception {
         connection.close();
     }
 
