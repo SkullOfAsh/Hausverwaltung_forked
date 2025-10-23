@@ -1,56 +1,136 @@
 <script setup>
-import {ref, watch} from 'vue';
-import Dialog from "primevue/dialog";
-import InputText from "primevue/inputtext";
-import Button from "primevue/button";
+import {ref, watch} from 'vue'
+import Dialog from 'primevue/dialog'
+import Avatar from 'primevue/avatar'
+import Tag from 'primevue/tag'
+import Button from 'primevue/button'
+import Divider from 'primevue/divider'
+import {format} from 'date-fns'
 
-import {updateReading} from "../api/readingApi.js";
+const props = defineProps({
+    reading: {type: Object, required: true},
+    visible: {type: Boolean, default: false}
+})
 
-const customer = ref('');
-const props = defineProps({reading: Object});
-const emit = defineEmits(['close']);
+const emit = defineEmits(['close'])
 
-const localReading = ref({...props.reading});
+// Lokale Kopie, um Reaktivität zu gewährleisten
+const localReading = ref({...props.reading})
+watch(
+    () => props.reading,
+    (newVal) => {
+        localReading.value = {...newVal}
+    },
+    {immediate: true}
+)
 
-watch(() => props.reading, (newVal) => {
-    localReading.value = {...newVal};
-});
-
-const saveUpdatedReading = async () => {
+// Datum hübsch formatieren
+function formatDate(date) {
+    if (!date) return '-'
     try {
-        await updateReading(localReading.value.id, localReading.value);
-        emit('close');
-    } catch (e) {
-        alert('Error while trying to edit reading: ' + e.message);
+        return format(new Date(date), 'dd.MM.yyyy')
+    } catch {
+        return date
     }
 }
 
-const uuidRegex =
-    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-const isValidUuid = () => uuidRegex.test(customer.value);
-
+// Anzeige-Farbe für die Art des Zählers
+function getKindSeverity(kind) {
+    switch (kind) {
+        case 'STROM':
+            return 'success' // Strom – grün
+        case 'HEIZUNG':
+            return 'danger' // Heizung – rot
+        case 'WASSER':
+            return 'info' // Wasser – blau
+        default:
+            return 'secondary'
+    }
+}
 </script>
 
 <template>
-    <div class="fixed inset-0 flex items-center justify-center" style="background-color: rgba(0, 0, 0, 0.3);">
-        <div class="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-lg w-96">
-            <form @submit.prevent="saveUpdatedReading" class="mb-6 flex flex-col gap-4">
-                <InputText v-model="localReading.customer.id"
-                           @input="customer = localReading.customer.id"
-                           placeholder="Customer ID (UUID)" class="border rounded p-2 w-full" required/>
-                <div v-if="customer && !isValidUuid()" class="text-red-500 text-sm">Invalid UUID format</div>
-                <InputText v-model="localReading.dateOfReading" type="date" class="border rounded p-2 w-full" required/>
-                <InputText v-model="localReading.kindOfMeter" placeholder="Kind of Meter" class="border rounded p-2 w-full" required/>
-                <InputText v-model="localReading.meterCount" placeholder="MeterCount" class="border rounded p-2 w-full" required/>
-                <InputText v-model="localReading.meterId" placeholder="MeterId" class="border rounded p-2 w-full" required/>
-                <InputText v-model="localReading.substitute" placeholder="Substitute" class="border rounded p-2 w-full" required/>
-
-                <div class="flex justify-between mt-4">
-                    <Button @click="emit('close')" type="button" label="Cancel" class="p-button-secondary"/>
-                    <Button :disabled="!isValidUuid()" type="submit" label="Update" class="p-button-primary"/>
+    <Dialog
+        :visible="visible"
+        modal
+        header="Reading Details"
+        :style="{ width: '35rem' }"
+        @hide="emit('close')"
+    >
+        <div class="space-y-5">
+            <!-- Header -->
+            <div class="flex items-center gap-4 border-b pb-3">
+                <Avatar
+                    icon="pi pi-user"
+                    size="large"
+                    class="bg-blue-100 text-blue-600"
+                    shape="circle"
+                />
+                <div>
+                    <div class="font-semibold text-lg">
+                        {{ localReading.customer?.lastName }}, {{ localReading.customer?.firstName }}
+                    </div>
+                    <div class="text-gray-500 text-sm">
+                        {{ localReading.customer?.id }}
+                    </div>
                 </div>
-            </form>
+            </div>
+
+            <!-- Meter Info -->
+            <div class="grid grid-cols-2 gap-4 text-sm">
+                <div>
+                    <span class="font-semibold block mb-1">Ablesedatum</span>
+                    <span>{{ formatDate(localReading.dateOfReading) }}</span>
+                </div>
+
+                <div>
+                    <span class="font-semibold block mb-1">Zählertyp</span>
+                    <Tag
+                        :value="localReading.kindOfMeter || '-'"
+                        :severity="getKindSeverity(localReading.kindOfMeter)"
+                    />
+                </div>
+
+                <div>
+                    <span class="font-semibold block mb-1">Zählerstand</span>
+                    <span>{{ localReading.meterCount }}</span>
+                </div>
+
+                <div>
+                    <span class="font-semibold block mb-1">Zähler-ID</span>
+                    <span>{{ localReading.meterId }}</span>
+                </div>
+
+                <div>
+                    <span class="font-semibold block mb-1">Ersatz</span>
+                    <span>{{ localReading.substitute || '-' }}</span>
+                </div>
+
+                <div>
+                    <span class="font-semibold block mb-1">Kommentar</span>
+                    <span>{{ localReading.comment || '-' }}</span>
+                </div>
+            </div>
+
+            <Divider/>
+
+            <!-- Footer -->
+            <div class="flex justify-end">
+                <Button
+                    label="Schließen"
+                    icon="pi pi-times"
+                    severity="secondary"
+                    @click="emit('close')"
+                />
+            </div>
         </div>
-    </div>
+    </Dialog>
 </template>
+
+<style scoped>
+/* Optionales Styling für bessere Lesbarkeit */
+.p-dialog .p-dialog-header {
+    background-color: #f8fafc;
+    font-weight: 600;
+}
+</style>

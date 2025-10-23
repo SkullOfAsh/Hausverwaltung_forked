@@ -173,6 +173,3 @@ const readingsToXml = (readings) => {
     xml += `</readings>`;
     return xml;
 };
-
-
-
