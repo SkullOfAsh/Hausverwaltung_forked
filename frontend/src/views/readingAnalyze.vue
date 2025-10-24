@@ -66,7 +66,7 @@ function getBarChartData() {
     return {
         labels: data.map(d => d.period),
         datasets: [{
-            label: 'Verbrauch',
+            label: 'Differenz',
             data: data.map(d => d.value),
             backgroundColor: '#42A5F5'
         }]
@@ -78,22 +78,49 @@ function getBarChartOptions() {
 }
 
 function aggregateByPeriod(readings, period) {
+    // Sortiere alle Ablesungen nach Datum
+    const sortedReadings = [...readings].sort((a, b) => new Date(a.dateOfReading) - new Date(b.dateOfReading));
+
+    // Gruppiere nach Monat oder Jahr
     const groups = {};
-    readings.forEach(r => {
+    sortedReadings.forEach(r => {
         const date = new Date(r.dateOfReading);
         const key = period === 'year'
-            ? date.getFullYear()
+            ? date.getFullYear().toString()
             : `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
         if (!groups[key]) groups[key] = [];
         groups[key].push(r);
     });
+
+    let lastMeterCount = null;
+    let lastKey = null;
+
     return Object.entries(groups).map(([key, arr]) => {
-        const sorted = arr.sort((a, b) => new Date(a.dateOfReading) - new Date(b.dateOfReading));
-        const diff = sorted.length > 1
-            ? sorted[sorted.length - 1].meterCount - sorted[0].meterCount
-            : 0;
-        return {period: key, value: diff};
+        // Nimm die letzte Ablesung des Monats chronologisch
+        const lastReading = arr.sort((a, b) => new Date(a.dateOfReading) - new Date(b.dateOfReading)).slice(-1)[0];
+        const last = lastReading.meterCount;
+
+        const diff = lastMeterCount !== null ? last - lastMeterCount : 0;
+        lastMeterCount = last;
+
+        // Label richtig setzen
+        const label = lastKey
+            ? `${lastKey} → ${key}`
+            : key; // erster Balken: einfach der erste Monat/Jahr
+        lastKey = key;
+
+        return {
+            period: label,
+            value: diff
+        };
     });
+}
+
+
+
+function getMonthKey(key) {
+    const [year, month] = key.split('-');
+    return `${year}-${month}`;
 }
 
 // 3. Prozentuale Verteilung
@@ -123,7 +150,7 @@ function getColumnChartData() {
     return {
         labels: data.map(d => d.period),
         datasets: [{
-            label: 'Verbrauch pro Intervall',
+            label: 'Differenz',
             data: data.map(d => d.value),
             backgroundColor: '#FFA726'
         }]
@@ -197,7 +224,7 @@ watch([selectedKindOfMeter, selectedPeriod], fetchReadings);
                 <Chart type="line" :data="getLineChartData()" :options="getLineChartOptions()" class="h-[20rem]"/>
             </div>
             <div class="card">
-                <h2 class="mb-2 font-bold">Summenvergleich</h2>
+                <h2 class="mb-2 font-bold">Summe-Differenz</h2> <!--Summenvergleich-->
                 <Chart type="bar" :data="getBarChartData()" :options="getBarChartOptions()" class="h-[20rem]"/>
             </div>
             <div class="card">
@@ -205,7 +232,7 @@ watch([selectedKindOfMeter, selectedPeriod], fetchReadings);
                 <Chart type="pie" :data="getPieChartData()" :options="getPieChartOptions()" class="h-[20rem]"/>
             </div>
             <div class="card">
-                <h2 class="mb-2 font-bold">Verbrauch pro Intervall</h2>
+                <h2 class="mb-2 font-bold">Differenz zwischen mehreren Ablesungen im gleichen Zeitraum</h2> <!--Verbrauch pro Intervall-->
                 <Chart type="bar" :data="getColumnChartData()" :options="getBarChartOptions()" class="h-[20rem]"/>
             </div>
             <div class="card">
