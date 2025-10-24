@@ -13,7 +13,7 @@ const props = defineProps({
 
 const emit = defineEmits(['close', 'save'])
 
-// Lokales Reactive Objekt für Bearbeitung
+// Lokales reactive Objekt für Bearbeitung
 const editingReading = ref({
     customerId: '',
     firstName: '',
@@ -56,9 +56,7 @@ watch(
         if (!newVal) return
 
         // Datum in Date-Objekt konvertieren
-        const readingDate = newVal.dateOfReading
-            ? new Date(newVal.dateOfReading) // ISO-String in Date umwandeln
-            : null
+        const readingDate = newVal.dateOfReading ? new Date(newVal.dateOfReading) : null
 
         editingReading.value.customerId = newVal.customer?.id || ''
         editingReading.value.firstName = newVal.customer?.firstName || ''
@@ -77,31 +75,20 @@ watch(
     {immediate: true}
 )
 
-// computed flags wie beim Create-Dialog
-const isCustomerIdSet = computed(() => editingReading.value.customerId.trim() !== '')
-const isNameSet = computed(() => editingReading.value.firstName.trim() !== '' || editingReading.value.lastName.trim() !== '')
-const isGenderSet = computed(() => editingReading.value.gender.trim() !== '')
+// Disable Flags
+const isNameDisabled = computed(() => true)
+const isGenderDisabled = computed(() => true)
+const isCustomerIdDisabled = computed(() => false)
 
-// verhindern, dass beide Varianten gleichzeitig befüllt sind
-watch(isCustomerIdSet, (val) => {
-    if (val) {
-        editingReading.value.firstName = '';
-        editingReading.value.lastName = '';
-        editingReading.value.gender = ''
-    }
-})
-watch(isNameSet, (val) => {
-    if (val) editingReading.value.customerId = ''
-})
-watch(isGenderSet, (val) => {
-    if (val) editingReading.value.customerId = ''
-})
-
+// buildReadingData
 const buildReadingData = () => {
     let customer = null;
+
+    // Kunde nur über ID zuweisen, falls ID vorhanden
     if (editingReading.value.customerId) {
         customer = {id: editingReading.value.customerId}
-    } else if (editingReading.value.firstName && editingReading.value.lastName) {
+    } else {
+        // Alte Kundendaten behalten
         customer = {
             firstName: editingReading.value.firstName,
             lastName: editingReading.value.lastName,
@@ -121,6 +108,7 @@ const buildReadingData = () => {
     }
 }
 
+// Save Handler
 const saveReading = () => {
     const updatedData = buildReadingData()
     emit('save', updatedData)
@@ -134,20 +122,20 @@ const saveReading = () => {
             <div class="grid grid-cols-2 gap-4">
                 <div>
                     <label class="block text-sm font-semibold mb-1">Kunden-ID</label>
-                    <InputText v-model="editingReading.customerId" :disabled="isNameSet || isGenderSet" class="w-full"/>
+                    <InputText v-model="editingReading.customerId" class="w-full" :disabled="isCustomerIdDisabled"/>
                 </div>
                 <div>
                     <label class="block text-sm font-semibold mb-1">Vorname</label>
-                    <InputText v-model="editingReading.firstName" :disabled="isCustomerIdSet" class="w-full"/>
+                    <InputText v-model="editingReading.firstName" class="w-full" :disabled="isNameDisabled"/>
                 </div>
                 <div>
                     <label class="block text-sm font-semibold mb-1">Nachname</label>
-                    <InputText v-model="editingReading.lastName" :disabled="isCustomerIdSet" class="w-full"/>
+                    <InputText v-model="editingReading.lastName" class="w-full" :disabled="isNameDisabled"/>
                 </div>
                 <div>
                     <label class="block text-sm font-semibold mb-1">Geschlecht</label>
                     <Dropdown v-model="editingReading.gender" :options="genders" optionLabel="label" optionValue="value"
-                              :disabled="isCustomerIdSet" class="w-full"/>
+                              :disabled="isGenderDisabled" class="w-full"/>
                 </div>
                 <div>
                     <label class="block text-sm font-semibold mb-1">Ablesedatum</label>
