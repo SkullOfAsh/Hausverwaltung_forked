@@ -7,17 +7,6 @@ const api = axios.create({
     }
 });
 
-// --- Readings CRUD ---
-export const getReadings = async () => {
-    try {
-        const response = await api.get("/readings");
-        return response.data;
-    } catch (error) {
-        console.error("Error fetching readings:", error);
-        throw error;
-    }
-};
-
 export const getFilteredReadings = async ({customer, start, end, kindOfMeter}) => {
     try {
         const params = {};

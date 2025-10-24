@@ -8,12 +8,12 @@ import Button from 'primevue/button'
 
 const props = defineProps({
     visible: {type: Boolean, default: false},
-    reading: {type: Object, required: true} // das Reading, das bearbeitet wird
+    reading: {type: Object, required: true}
 })
 
 const emit = defineEmits(['close', 'save'])
 
-// Lokales reactive Objekt für Bearbeitung
+// Editable Reading State
 const editingReading = ref({
     customerId: '',
     firstName: '',
@@ -27,7 +27,7 @@ const editingReading = ref({
     substitute: false
 })
 
-// Dropdown-Optionen
+// Dropdown Options
 const kindOfMeters = [
     {name: 'Heizung', code: 'HZ'},
     {name: 'Strom', code: 'ST'},
@@ -49,13 +49,12 @@ const substituteOptions = [
 
 const selectedKind = ref(null)
 
-// Felder beim Öffnen des Dialogs setzen
+// Handler to fill editingReading
 watch(
     () => props.reading,
     (newVal) => {
         if (!newVal) return
 
-        // Datum in Date-Objekt konvertieren
         const readingDate = newVal.dateOfReading ? new Date(newVal.dateOfReading) : null
 
         editingReading.value.customerId = newVal.customer?.id || ''
@@ -75,7 +74,7 @@ watch(
     {immediate: true}
 )
 
-// Disable Flags
+// computed flags for disabling fields
 const isNameDisabled = computed(() => true)
 const isGenderDisabled = computed(() => true)
 const isCustomerIdDisabled = computed(() => false)
@@ -84,11 +83,11 @@ const isCustomerIdDisabled = computed(() => false)
 const buildReadingData = () => {
     let customer = null;
 
-    // Kunde nur über ID zuweisen, falls ID vorhanden
+    // If Customer ID is provided, use it
     if (editingReading.value.customerId) {
         customer = {id: editingReading.value.customerId}
     } else {
-        // Alte Kundendaten behalten
+        // Otherwise, use name and gender
         customer = {
             firstName: editingReading.value.firstName,
             lastName: editingReading.value.lastName,

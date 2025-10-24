@@ -68,7 +68,7 @@ const isGenderSet = computed(() => {
     return !!newReading.value.gender && newReading.value.gender.toString().trim() !== ''
 })
 
-// watchers: löschen und verhindern, dass beide Varianten gleichzeitig befüllt sind
+// watchers to clear fields
 watch(isCustomerIdSet, (val) => {
     if (val) {
         newReading.value.firstName = ''
@@ -93,14 +93,14 @@ watch(isGenderSet, (val) => {
 const buildReadingData = () => {
     let customer = null;
 
-    // Fall A: bestehender Kunde (ausgewählt)
+    // Case A: existing Customer (via ID)
     if (newReading.value.customerId) {
         customer = {
             id: newReading.value.customerId
         };
     }
 
-    // Fall B: neuer Kunde (manuell eingetragen)
+    // Case B: new Customer (via Name)
     else if (newReading.value.firstName && newReading.value.lastName) {
         customer = {
             firstName: newReading.value.firstName,
@@ -109,7 +109,7 @@ const buildReadingData = () => {
         };
     }
 
-    // Objekt zusammenbauen
+    // Object construction
     return {
         customer,
         dateOfReading: newReading.value.dateOfReading,
@@ -127,25 +127,6 @@ const saveReading = () => {
     emit('save', readingData);
     emit('close');
 };
-
-
-// function saveReading() {
-//     emit('save', {
-//         customer: {
-//             id: newReading.value.customerId,
-//             firstName: newReading.value.firstName,
-//             lastName: newReading.value.lastName,
-//             gender: newReading.value.gender || null,
-//         },
-//         dateOfReading: formatDate(newReading.value.dateOfReading),
-//         kindOfMeter: selectedKind.value?.name?.toUpperCase() || null,
-//         meterCount: newReading.value.meterCount ? Number(newReading.value.meterCount) : null,
-//         meterId: newReading.value.meterId || null,
-//         comment: newReading.value.comment || null,
-//         substitute: typeof newReading.value.substitute === 'boolean' ? newReading.value.substitute : null,
-//     })
-//     emit('close')
-// }
 </script>
 
 <template>

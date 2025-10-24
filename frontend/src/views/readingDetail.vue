@@ -116,7 +116,6 @@ function getKindSeverity(kind) {
 
             <Divider/>
 
-            <!-- Footer -->
             <div class="flex justify-end">
                 <Button
                     label="Schließen"
@@ -130,7 +129,6 @@ function getKindSeverity(kind) {
 </template>
 
 <style scoped>
-/* Optionales Styling für bessere Lesbarkeit */
 .p-dialog .p-dialog-header {
     background-color: #f8fafc;
     font-weight: 600;

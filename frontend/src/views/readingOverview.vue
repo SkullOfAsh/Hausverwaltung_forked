@@ -10,7 +10,6 @@ import {
 
 import {format} from 'date-fns'
 
-// PrimeVue Komponenten
 import InputGroup from 'primevue/inputgroup'
 import InputGroupAddon from 'primevue/inputgroupaddon'
 import InputMask from 'primevue/inputmask'
@@ -24,15 +23,12 @@ import Column from 'primevue/column'
 import Toolbar from 'primevue/toolbar'
 import Dialog from 'primevue/dialog'
 
-// Eigene Komponenten
 import ReadingDetail from './readingDetail.vue'
 import ReadingCreate from './readingCreate.vue'
 import ReadingEdit from './readingEdit.vue'
 import ReadingExport from './ReadingExport.vue'
 
-/* -------------------------
-   State Variablen
-------------------------- */
+// State Variables
 const readings = ref([])
 const loading = ref(false)
 const error = ref(null)
@@ -45,9 +41,7 @@ const editingReading = ref(null)
 const showEditDialog = ref(false)
 const showCreateDialog = ref(false)
 
-/* -------------------------
-   Filter Variablen
-------------------------- */
+// Filter Variables
 const customer = ref('')
 const start = ref('')
 const end = ref('')
@@ -64,9 +58,7 @@ const kindOfMeters = ref([
 const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const isValidUuid = () => uuidRegex.test(customer.value)
 
-/* -------------------------
-   Hilfsfunktionen
-------------------------- */
+// Helper Functions
 function formatDate(date) {
     if (!date) return '-'
     try {
@@ -91,9 +83,7 @@ function getInitials(customer) {
     return `${last}${first}`
 }
 
-/* -------------------------
-   Datenaktionen
-------------------------- */
+// Data Actions
 const fetchReadings = async () => {
     loading.value = true
     error.value = null
@@ -123,9 +113,7 @@ const deleteReadingById = async (id) => {
     }
 }
 
-/* -------------------------
-   Dialog-Logik
-------------------------- */
+// Dialog Handlers
 function openDetailView(reading) {
     selectedReading.value = reading
     showDetailDialog.value = true
@@ -140,9 +128,7 @@ function openExportWindow() {
     showExportWindow.value = true
 }
 
-/* -------------------------
-   Create / Edit Handling
-------------------------- */
+// Create / Edit Handlers
 const handleCreateSave = async (readingData) => {
     try {
         await createReading(readingData)
@@ -165,9 +151,7 @@ const handleEditSave = async (updatedReading) => {
     }
 }
 
-/* -------------------------
-   Datei-Import
-------------------------- */
+// Import Handler
 const importLoading = ref(false)
 
 async function importReadingFile() {
@@ -198,7 +182,6 @@ async function importReadingFile() {
     <div class="p-6 max-w-6xl mx-auto">
         <h1 class="text-2xl font-bold mb-6">Reading Overview</h1>
 
-        <!-- Filter -->
         <div class="card grid grid-cols-1 md:grid-cols-2 gap-4">
             <InputGroup>
                 <InputGroupAddon><i class="pi pi-user"/></InputGroupAddon>
@@ -240,7 +223,6 @@ async function importReadingFile() {
         <Message v-if="loading" severity="info" icon="pi pi-spin pi-spinner">Lade...</Message>
         <Message v-else-if="error" severity="error">{{ error }}</Message>
 
-        <!-- Tabelle -->
         <div class="card">
             <Toolbar class="mb-4">
                 <template #start>
@@ -305,7 +287,6 @@ async function importReadingFile() {
         </div>
     </div>
 
-    <!-- Dialoge -->
     <ReadingDetail
         v-if="selectedReading"
         :reading="selectedReading"
