@@ -9,10 +9,34 @@ const isDark = inject('isDark')
 const searchQuery = ref('');
 const showCharts = ref(false);
 
-const searchCustomer = () => {
-    showCharts.value = true;
-    fetchReadings();
+const errorMessage = ref('');
+
+const searchCustomer = async () => {
+    errorMessage.value = '';  // Reset
+    showCharts.value = false; // Charts erstmal verstecken
+
+    if (!searchQuery.value) {
+        errorMessage.value = 'Bitte geben Sie eine Kunden-ID ein.';
+        return;
+    }
+
+    try {
+        await fetchReadings();
+
+        if (!readings.value || readings.value.length === 0) {
+            errorMessage.value = 'Kein Kunde gefunden oder keine Daten vorhanden.';
+            return;
+        }
+
+        showCharts.value = true; // Charts nur zeigen, wenn Daten vorhanden
+    } catch (err) {
+        console.error(err);
+        errorMessage.value = 'Fehler beim Abrufen der Daten.';
+    }
 };
+
+
+
 
 
 const kindOfMeters = [
@@ -234,13 +258,20 @@ watch([selectedKindOfMeter, selectedPeriod], fetchReadings);
     <div class="p-6 max-w-6xl mx-auto">
         <div class="card mb-4 flex gap-4 items-center">
             <input type="text" v-model="searchQuery" placeholder="Kunden-ID suchen" class="p-2 border rounded"/>
-            <button @click="searchCustomer" class="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600">
+            <button
+                @click="searchCustomer"
+                :disabled="!searchQuery"
+                class="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 disabled:opacity-50
+                disabled:cursor-not-allowed cursor-pointer">
                 Suchen
             </button>
             <Dropdown v-model="selectedKindOfMeter" :options="kindOfMeters" optionLabel="name"
                       placeholder="Zählerart wählen"/>
             <Dropdown v-model="selectedPeriod" :options="periodOptions" optionLabel="name"
                       placeholder="Zeitraum wählen"/>
+        </div>
+        <div class="text-red-500 mt-2" v-if="errorMessage">
+            {{ errorMessage }}
         </div>
         <div v-if="showCharts">
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6 flex-box">
