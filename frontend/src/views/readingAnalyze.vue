@@ -222,26 +222,49 @@ function aggregateIntervalDiffs(readings, period) {
 
 // 5. Kundenspezifischer Vergleich (Multi-Line)
 function getMultiLineChartData() {
-    const customerGroups = {};
-    readings.value.forEach(r => {
-        const customer = r.customer?.id || 'Unbekannt';
-        if (!customerGroups[customer]) customerGroups[customer] = [];
-        customerGroups[customer].push(r);
+    const allKinds = ['STROM', 'WASSER', 'HEIZUNG']; // alle Zählerarten, die immer angezeigt werden sollen
+    const meterGroups = {};
+
+    // Initialisiere Gruppen
+    allKinds.forEach(kind => {
+        meterGroups[kind] = [];
     });
-    const labels = Array.from(new Set(readings.value.map(r => formatDate(r.dateOfReading)))).sort();
-    const datasets = Object.entries(customerGroups).map(([customer, arr], idx) => {
+
+    // Sortiere Ablesungen chronologisch
+    const sortedReadings = [...readings.value].sort((a, b) => new Date(a.dateOfReading) - new Date(b.dateOfReading));
+
+    // Alle eindeutigen Datumslabels (chronologisch)
+    const labels = Array.from(new Set(sortedReadings.map(r => formatDate(r.dateOfReading))));
+
+    // Datensätze füllen
+    allKinds.forEach(kind => {
         const dataMap = {};
-        arr.forEach(r => dataMap[formatDate(r.dateOfReading)] = r.meterCount);
-        return {
-            label: customer,
-            data: labels.map(l => dataMap[l] || null),
-            fill: false,
-            borderColor: ['#42A5F5', '#66BB6A', '#FFA726', '#AB47BC'][idx % 4],
-            tension: 0.4
-        };
+        sortedReadings
+            .filter(r => r.kindOfMeter === kind)
+            .forEach(r => {
+                dataMap[formatDate(r.dateOfReading)] = r.meterCount;
+            });
+
+        // Fehlende Werte mit vorherigem Wert füllen (oder 0)
+        let lastValue = 0;
+        meterGroups[kind] = labels.map(l => {
+            if (dataMap[l] !== undefined) lastValue = dataMap[l];
+            return lastValue;
+        });
     });
-    return {labels, datasets};
+
+    // Datasets für Chart.js
+    const datasets = allKinds.map((kind, idx) => ({
+        label: kind,
+        data: meterGroups[kind],
+        fill: false,
+        borderColor: ['#42A5F5', '#66BB6A', '#FFA726', '#AB47BC'][idx % 4],
+        tension: 0.4
+    }));
+
+    return { labels, datasets };
 }
+
 
 function formatDate(dateStr) {
     const d = new Date(dateStr);
