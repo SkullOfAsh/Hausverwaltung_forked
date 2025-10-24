@@ -7,17 +7,6 @@ const api = axios.create({
     }
 });
 
-// --- Readings CRUD ---
-export const getReadings = async () => {
-    try {
-        const response = await api.get("/readings");
-        return response.data;
-    } catch (error) {
-        console.error("Error fetching readings:", error);
-        throw error;
-    }
-};
-
 export const getFilteredReadings = async ({customer, start, end, kindOfMeter}) => {
     try {
         const params = {};
@@ -46,8 +35,7 @@ export const getReadingById = async (id) => {
 
 export const createReading = async (readingData) => {
     try {
-        const wrapper = {reading: readingData};
-        const response = await api.post("/readings", wrapper);
+        const response = await api.post("/readings", readingData);
         return response.data;
     } catch (error) {
         console.error("Error creating reading:", error);
@@ -57,8 +45,7 @@ export const createReading = async (readingData) => {
 
 export const updateReading = async (id, readingData) => {
     try {
-        const wrapper = {reading: readingData};
-        const response = await api.put(`/readings/${id}`, wrapper);
+        const response = await api.put(`/readings/${id}`, readingData);
         return response.data;
     } catch (error) {
         console.error(`Error updating reading with ID ${id}:`, error);
@@ -173,6 +160,3 @@ const readingsToXml = (readings) => {
     xml += `</readings>`;
     return xml;
 };
-
-
-

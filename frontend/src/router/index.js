@@ -2,7 +2,7 @@ import { createWebHistory, createRouter } from 'vue-router'
 import customerOverview from '../views/customerOverview.vue'
 import customerDetail from '../views/customerDetail.vue'
 import readingOverview from '../views/readingOverview.vue'
-import readingDetail from '../views/readingDetail.vue'
+import ReadingEdit from '../views/readingEdit.vue'
 import readingAnalyze from '../views/readingAnalyze.vue'
 
 const routes = [
@@ -24,7 +24,7 @@ const routes = [
     },
     {
         "path": "/readings-detail/:id?",
-        "component": readingDetail
+        "component": ReadingEdit
     },
     {
         "path": "/readings-analyze",
