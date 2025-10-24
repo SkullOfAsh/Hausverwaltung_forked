@@ -315,7 +315,7 @@ watch([selectedKindOfMeter, selectedPeriod], fetchReadings);
                     <Chart type="bar" :data="getColumnChartData()" :options="getBarChartOptions()" class="h-[20rem]"/>
                 </div>
                 <div class="card">
-                    <h2 class="mb-2 font-bold">Kundenspezifischer Vergleich</h2>
+                    <h2 class="mb-2 font-bold">Zählerspezifischer Vergleich</h2>
                     <Chart type="line" :data="getMultiLineChartData()" :options="getLineChartOptions()" class="h-[20rem]"/>
                 </div>
             </div>
