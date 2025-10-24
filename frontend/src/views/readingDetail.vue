@@ -14,7 +14,6 @@ const props = defineProps({
 
 const emit = defineEmits(['close'])
 
-// Lokale Kopie, um Reaktivität zu gewährleisten
 const localReading = ref({...props.reading})
 watch(
     () => props.reading,
@@ -24,7 +23,6 @@ watch(
     {immediate: true}
 )
 
-// Datum hübsch formatieren
 function formatDate(date) {
     if (!date) return '-'
     try {
@@ -34,15 +32,14 @@ function formatDate(date) {
     }
 }
 
-// Anzeige-Farbe für die Art des Zählers
 function getKindSeverity(kind) {
     switch (kind) {
         case 'STROM':
-            return 'success' // Strom – grün
+            return 'success'
         case 'HEIZUNG':
-            return 'danger' // Heizung – rot
+            return 'danger'
         case 'WASSER':
-            return 'info' // Wasser – blau
+            return 'info'
         default:
             return 'secondary'
     }
@@ -58,7 +55,6 @@ function getKindSeverity(kind) {
         @hide="emit('close')"
     >
         <div class="space-y-5">
-            <!-- Header -->
             <div class="flex items-center gap-4 border-b pb-3">
                 <Avatar
                     icon="pi pi-user"
@@ -76,7 +72,6 @@ function getKindSeverity(kind) {
                 </div>
             </div>
 
-            <!-- Meter Info -->
             <div class="grid grid-cols-2 gap-4 text-sm">
                 <div>
                     <span class="font-semibold block mb-1">Ablesedatum</span>
