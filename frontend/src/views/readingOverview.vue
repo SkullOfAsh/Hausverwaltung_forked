@@ -244,7 +244,7 @@ async function importReadingFile() {
                 tableStyle="min-width: 50rem"
                 @row-click="openDetailView($event.data)"
             >
-                <Column field="customer.lastName" header="Kunde">
+                <Column field="customer.lastName" header="Kunde" sortable="true">
                     <template #body="slotProps">
                         <div class="flex items-center gap-2">
                             <Avatar :label="getInitials(slotProps.data.customer)"/>
@@ -253,12 +253,12 @@ async function importReadingFile() {
                     </template>
                 </Column>
 
-                <Column field="dateOfReading" header="Datum">
+                <Column field="dateOfReading" header="Datum" sortable="true">
                     <template #body="slotProps">{{ formatDate(slotProps.data.dateOfReading) }}</template>
                 </Column>
 
                 <Column field="kindOfMeter" header="Typ"/>
-                <Column field="meterCount" header="Zählerstand"/>
+                <Column field="meterCount" header="Zählerstand" sortable="true"/>
                 <Column field="meterId" header="Zähler-ID"/>
                 <Column field="comment" header="Kommentar"/>
                 <Column field="substitute" header="Ersatzablesung"/>
