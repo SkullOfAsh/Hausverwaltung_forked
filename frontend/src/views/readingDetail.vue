@@ -72,6 +72,13 @@ function getKindSeverity(kind) {
                 </div>
             </div>
 
+            <div class="text-sm">
+                <span class="font-semibold block mb-1">ID</span>
+                <div class="text-gray-500 text-sm">
+                    {{ localReading.id }}
+                </div>
+            </div>
+
             <div class="grid grid-cols-2 gap-4 text-sm">
                 <div>
                     <span class="font-semibold block mb-1">Ablesedatum</span>

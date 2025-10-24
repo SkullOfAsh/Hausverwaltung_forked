@@ -172,7 +172,7 @@ const saveReading = () => {
                 </div>
                 <div>
                     <label class="block text-sm font-semibold mb-1">Ablesedatum</label>
-                    <Calendar v-model="newReading.dateOfReading" class="w-full"/>
+                    <Calendar v-model="newReading.dateOfReading" class="w-full" required/>
                 </div>
                 <div>
                     <label class="block text-sm font-semibold mb-1">Zählertyp</label>
@@ -181,11 +181,11 @@ const saveReading = () => {
                 </div>
                 <div>
                     <label class="block text-sm font-semibold mb-1">Zählerstand</label>
-                    <InputText v-model="newReading.meterCount" class="w-full"/>
+                    <InputText v-model="newReading.meterCount" class="w-full" required/>
                 </div>
                 <div>
                     <label class="block text-sm font-semibold mb-1">Zähler-ID</label>
-                    <InputText v-model="newReading.meterId" class="w-full"/>
+                    <InputText v-model="newReading.meterId" class="w-full" required/>
                 </div>
                 <div>
                     <label class="block text-sm font-semibold mb-1">Ersatz</label>
