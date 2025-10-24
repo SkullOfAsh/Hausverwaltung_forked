@@ -6,6 +6,15 @@ import {getFilteredReadings} from "../api/readingApi.js";
 
 const isDark = inject('isDark')
 
+const searchQuery = ref('');
+const showCharts = ref(false);
+
+const searchCustomer = () => {
+    showCharts.value = true;
+    fetchReadings();
+};
+
+
 const kindOfMeters = [
     {name: 'Alle', code: ''},
     {name: 'Strom', code: 'STROM'},
@@ -27,8 +36,18 @@ const fetchReadings = async () => {
     if (selectedKindOfMeter.value.code) {
         filters.kindOfMeter = selectedKindOfMeter.value.code;
     }
-    readings.value = await getFilteredReadings(filters);
+    if (searchQuery.value) {
+        filters.customer = searchQuery.value; // hier an Backend angepasst
+    } else {
+        readings.value = [];
+        return;
+    }
+
+
+    const allReadings = await getFilteredReadings(filters);
+    readings.value = allReadings;
 };
+
 
 // 1. Zeitreihe
 function getLineChartData() {
@@ -66,7 +85,7 @@ function getBarChartData() {
     return {
         labels: data.map(d => d.period),
         datasets: [{
-            label: 'Differenz',
+            label: 'Differenz Monate',
             data: data.map(d => d.value),
             backgroundColor: '#42A5F5'
         }]
@@ -150,7 +169,7 @@ function getColumnChartData() {
     return {
         labels: data.map(d => d.period),
         datasets: [{
-            label: 'Differenz',
+            label: 'Ablesungs-Differenz',
             data: data.map(d => d.value),
             backgroundColor: '#FFA726'
         }]
@@ -208,37 +227,47 @@ function formatDate(dateStr) {
 onMounted(fetchReadings);
 watch([selectedKindOfMeter, selectedPeriod], fetchReadings);
 
+
 </script>
 
 <template>
     <div class="p-6 max-w-6xl mx-auto">
         <div class="card mb-4 flex gap-4 items-center">
+            <input type="text" v-model="searchQuery" placeholder="Kunden-ID suchen" class="p-2 border rounded"/>
+            <button @click="searchCustomer" class="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600">
+                Suchen
+            </button>
             <Dropdown v-model="selectedKindOfMeter" :options="kindOfMeters" optionLabel="name"
                       placeholder="Zählerart wählen"/>
             <Dropdown v-model="selectedPeriod" :options="periodOptions" optionLabel="name"
                       placeholder="Zeitraum wählen"/>
         </div>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 flex-box">
-            <div class="card">
-                <h2 class="mb-2 font-bold">Zeitreihe</h2>
-                <Chart type="line" :data="getLineChartData()" :options="getLineChartOptions()" class="h-[20rem]"/>
+        <div v-if="showCharts">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 flex-box">
+                <div class="card">
+                    <h2 class="mb-2 font-bold">Zeitreihe</h2>
+                    <Chart type="line" :data="getLineChartData()" :options="getLineChartOptions()" class="h-[20rem]"/>
+                </div>
+                <div class="card">
+                    <h2 class="mb-2 font-bold">Summe-Differenz</h2> <!--Summenvergleich-->
+                    <Chart type="bar" :data="getBarChartData()" :options="getBarChartOptions()" class="h-[20rem]"/>
+                </div>
+                <div class="card">
+                    <h2 class="mb-2 font-bold">Prozentuale Verteilung</h2>
+                    <Chart type="pie" :data="getPieChartData()" :options="getPieChartOptions()" class="h-[20rem]"/>
+                </div>
+                <div class="card">
+                    <h2 class="mb-2 font-bold">Differenz zwischen mehreren Ablesungen im gleichen Zeitraum</h2> <!--Verbrauch pro Intervall-->
+                    <Chart type="bar" :data="getColumnChartData()" :options="getBarChartOptions()" class="h-[20rem]"/>
+                </div>
+                <div class="card">
+                    <h2 class="mb-2 font-bold">Kundenspezifischer Vergleich</h2>
+                    <Chart type="line" :data="getMultiLineChartData()" :options="getLineChartOptions()" class="h-[20rem]"/>
+                </div>
             </div>
-            <div class="card">
-                <h2 class="mb-2 font-bold">Summe-Differenz</h2> <!--Summenvergleich-->
-                <Chart type="bar" :data="getBarChartData()" :options="getBarChartOptions()" class="h-[20rem]"/>
-            </div>
-            <div class="card">
-                <h2 class="mb-2 font-bold">Prozentuale Verteilung</h2>
-                <Chart type="pie" :data="getPieChartData()" :options="getPieChartOptions()" class="h-[20rem]"/>
-            </div>
-            <div class="card">
-                <h2 class="mb-2 font-bold">Differenz zwischen mehreren Ablesungen im gleichen Zeitraum</h2> <!--Verbrauch pro Intervall-->
-                <Chart type="bar" :data="getColumnChartData()" :options="getBarChartOptions()" class="h-[20rem]"/>
-            </div>
-            <div class="card">
-                <h2 class="mb-2 font-bold">Kundenspezifischer Vergleich</h2>
-                <Chart type="line" :data="getMultiLineChartData()" :options="getLineChartOptions()" class="h-[20rem]"/>
-            </div>
+        </div>
+        <div v-else class="text-center text-gray-500">
+            Bitte geben Sie eine Kunden-ID ein und klicken Sie auf „Suchen“, um Daten anzuzeigen.
         </div>
     </div>
 </template>
