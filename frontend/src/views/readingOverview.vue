@@ -1,376 +1,313 @@
 <script setup>
-import {ref} from 'vue';
-import {getFilteredReadings, getReadingById, updateReading, deleteReading, createReading, importReadings} from '../api/readingApi.js';
-import ReadingDetail from './readingDetail.vue';
-import CreateReading from './createReading.vue';
-import {useToast} from 'primevue/usetoast';
+import {ref} from 'vue'
+import {
+    getFilteredReadings,
+    deleteReading,
+    createReading,
+    updateReading,
+    importReadings
+} from '../api/readingApi.js'
 
-import InputGroup from 'primevue/inputgroup';
-import InputGroupAddon from 'primevue/inputgroupaddon';
-import InputText from 'primevue/inputtext';
-import InputMask from 'primevue/inputmask';
-import Dropdown from 'primevue/dropdown';
-import Calendar from 'primevue/calendar';
-import Avatar from 'primevue/avatar';
-import Button from 'primevue/button';
-import Message from "primevue/message";
-import DataTable from 'primevue/datatable';
-import Column from 'primevue/column';
-import Toolbar from 'primevue/toolbar';
-import FileUpload from 'primevue/fileupload';
-import Dialog from "primevue/dialog";
+import {format} from 'date-fns'
 
-import ReadingExport from './ReadingExport.vue';
-import LoadingOverlay from './loadingWindow.vue'
+import InputGroup from 'primevue/inputgroup'
+import InputGroupAddon from 'primevue/inputgroupaddon'
+import InputMask from 'primevue/inputmask'
+import Dropdown from 'primevue/dropdown'
+import Calendar from 'primevue/calendar'
+import Avatar from 'primevue/avatar'
+import Button from 'primevue/button'
+import Message from 'primevue/message'
+import DataTable from 'primevue/datatable'
+import Column from 'primevue/column'
+import Toolbar from 'primevue/toolbar'
+import Dialog from 'primevue/dialog'
 
-const readings = ref([]);
-const loading = ref(false);
-const error = ref(null);
-const showExportWindow = ref(false);
+import ReadingDetail from './readingDetail.vue'
+import ReadingCreate from './readingCreate.vue'
+import ReadingEdit from './readingEdit.vue'
+import ReadingExport from './ReadingExport.vue'
 
-const showDetailDialog = ref(false);
-const editingReading = ref(null);
-//const toast = useToast();
+// State Variables
+const readings = ref([])
+const loading = ref(false)
+const error = ref(null)
 
-const customer = ref('');
-const start = ref('');
-const end = ref('');
-const kindOfMeter = ref('');
+const showExportWindow = ref(false)
+const selectedReading = ref(null)
+const showDetailDialog = ref(false)
 
-const newReading = ref({
-    customer: {
-        id: '',
-        firstName: '',
-        lastName: '',
-        gender: '',
-        birthDate: ''
-    },
-    dateOfReading: '',
-    kindOfMeter: '',
-    meterCount: '',
-    meterId: '',
-    comment: '',
-    substitute: ''
-});
+const editingReading = ref(null)
+const showEditDialog = ref(false)
+const showCreateDialog = ref(false)
 
-const fetchReadings = async () => {
-    loading.value = true;
-    error.value = null;
-    try {
-        const filters = {};
-        if (customer.value) filters.customer = customer.value;
-        if (start.value) filters.start = formatDateForApi(start.value);
-        if (end.value) filters.end = formatDateForApi(end.value);
-        if (selectedKindOfMeter.value && selectedKindOfMeter.value.code) {
-            filters.kindOfMeter = selectedKindOfMeter.value.code;
-        }
-        const response = await getFilteredReadings(filters);
-        readings.value = response;
-    } catch (err) {
-        error.value = 'Error loading readings: ' + err.message;
-    } finally {
-        loading.value = false;
-    }
-};
+// Filter Variables
+const customer = ref('')
+const start = ref('')
+const end = ref('')
+const selectedKindOfMeter = ref()
 
-const addReading = async () => {
-    try {
-        const readingData = {
-            customer: {
-                id: newReading.value.customer.id,
-                firstName: newReading.value.customer.firstName,
-                lastName: newReading.value.customer.lastName,
-                gender: newReading.value.customer.gender,
-                birthDate: newReading.value.customer.birthDate || null
-            },
-            dateOfReading: newReading.value.dateOfReading,
-            kindOfMeter: newReading.value.kindOfMeter,
-            meterCount: newReading.value.meterCount,
-            meterId: newReading.value.meterId,
-            comment: newReading.value.comment,
-            substitute: newReading.value.substitute
-        };
-        const createdReading = await createReading(readingData);
-        readings.value.push(createdReading);
-        newReading.value = {
-            customer: {
-                id: '',
-                firstName: '',
-                lastName: '',
-                gender: '',
-                birthDate: ''
-            },
-            dateOfReading: '',
-            kindOfMeter: '',
-            meterCount: '',
-            meterId: '',
-            comment: '',
-            substitute: ''
-        }
-        await fetchReadings();
-    } catch (e) {
-        error.value = 'Error while trying to add new reading: ' + e.message
-    }
-}
-
-const deleteReadingById = async (id) => {
-    try {
-        await deleteReading(id);
-        await fetchReadings();
-    } catch (e) {
-        error.value = 'Error while trying to delete reading: ' + e.message
-    }
-}
-
-function formatDateForApi(date) {
-    if (!date) return '';
-    if (typeof date === 'string') return date;
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const day = String(date.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
-}
-
-function formatDate(arr) {
-    if (!Array.isArray(arr) || arr.length < 3) return '';
-    const [year, month, day] = arr;
-    return `${String(day).padStart(2, '0')}.${String(month).padStart(2, '0')}.${year}`;
-}
-
-const selectedKindOfMeter = ref();
 const kindOfMeters = ref([
     {name: 'Keine Auswahl', code: ''},
     {name: 'Heizung', code: 'HZ'},
     {name: 'Strom', code: 'ST'},
     {name: 'Wasser', code: 'WS'},
     {name: 'Unbekannt', code: 'UN'}
-]);
+])
 
-const uuidRegex =
-    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+const isValidUuid = () => uuidRegex.test(customer.value)
 
-const isValidUuid = () => uuidRegex.test(customer.value);
-
-// function createReading {
-//     showReadingDialog.value = true;
-// }
-
-function editReading(reading) {
-    editingReading.value = reading;
-    showDetailDialog.value = true;
+// Helper Functions
+function formatDate(date) {
+    if (!date) return '-'
+    try {
+        return format(new Date(date), 'dd.MM.yyyy')
+    } catch {
+        return date
+    }
 }
 
-
-function confirmDeleteProduct(reading) {
-    if (confirm(`Are you sure you want to delete the reading with ID ${reading.id}?`)) {
-        deleteReadingById(reading.id);
+function formatDateForApi(date) {
+    try {
+        return format(new Date(date), 'yyyy-MM-dd')
+    } catch {
+        return date
     }
 }
 
 function getInitials(customer) {
-    if (!customer) return '';
-    const first = customer.firstName ? customer.firstName.charAt(0).toUpperCase() : '';
-    const last = customer.lastName ? customer.lastName.charAt(0).toUpperCase() : '';
-    return `${last}${first}`;
+    if (!customer) return ''
+    const first = customer.firstName ? customer.firstName.charAt(0).toUpperCase() : ''
+    const last = customer.lastName ? customer.lastName.charAt(0).toUpperCase() : ''
+    return `${last}${first}`
 }
 
+// Data Actions
+const fetchReadings = async () => {
+    loading.value = true
+    error.value = null
+    try {
+        const filters = {}
+        if (customer.value) filters.customer = customer.value
+        if (start.value) filters.start = formatDateForApi(start.value)
+        if (end.value) filters.end = formatDateForApi(end.value)
+        if (selectedKindOfMeter.value && selectedKindOfMeter.value.code) {
+            filters.kindOfMeter = selectedKindOfMeter.value?.name?.toUpperCase()
+        }
+        const response = await getFilteredReadings(filters)
+        readings.value = response
+    } catch (err) {
+        error.value = 'Fehler beim Laden der Ablesungen: ' + err.message
+    } finally {
+        loading.value = false
+    }
+}
 
-const importLoading = ref(false);
+const deleteReadingById = async (id) => {
+    try {
+        await deleteReading(id)
+        await fetchReadings()
+    } catch (e) {
+        error.value = 'Fehler beim Löschen: ' + e.message
+    }
+}
+
+// Dialog Handlers
+function openDetailView(reading) {
+    selectedReading.value = reading
+    showDetailDialog.value = true
+}
+
+function editReading(reading) {
+    editingReading.value = reading
+    showEditDialog.value = true
+}
+
+function openExportWindow() {
+    showExportWindow.value = true
+}
+
+// Create / Edit Handlers
+const handleCreateSave = async (readingData) => {
+    try {
+        await createReading(readingData)
+        await fetchReadings()
+    } catch (e) {
+        error.value = 'Fehler beim Erstellen: ' + e.message
+    } finally {
+        showCreateDialog.value = false
+    }
+}
+
+const handleEditSave = async (updatedReading) => {
+    try {
+        await updateReading(updatedReading.id, updatedReading)
+        await fetchReadings()
+    } catch (e) {
+        error.value = 'Fehler beim Aktualisieren: ' + e.message
+    } finally {
+        showEditDialog.value = false
+    }
+}
+
+// Import Handler
+const importLoading = ref(false)
 
 async function importReadingFile() {
-    const input = document.createElement('input');
-    input.type = 'file';
-    input.accept = '.csv, .json, .xml';
+    const input = document.createElement('input')
+    input.type = 'file'
+    input.accept = '.csv, .json, .xml'
 
     input.onchange = async () => {
-        const file = input.files[0];
-        if (!file) return;
+        const file = input.files[0]
+        if (!file) return
 
-        importLoading.value = true;
+        importLoading.value = true
         try {
-            await importReadings(file);
-            await fetchReadings(); // Tabelle aktualisieren
+            await importReadings(file)
+            await fetchReadings()
         } catch (error) {
-            alert('Import failed: ' + error.message);
-        }finally {
-            importLoading.value = false;
+            alert('Import fehlgeschlagen: ' + error.message)
+        } finally {
+            importLoading.value = false
         }
-    };
+    }
 
-    input.click();
+    input.click()
 }
-
-function openExportWindow(){
-    showExportWindow.value = true;
-}
-
 </script>
 
 <template>
-
     <div class="p-6 max-w-6xl mx-auto">
         <h1 class="text-2xl font-bold mb-6">Reading Overview</h1>
 
-        <!--        <div class="mb-6 flex flex-col gap-2">-->
-        <!--            <input v-model="customer" type="text" placeholder="Customer UUID" class="border p-2 rounded"/>-->
-        <!--            <input v-model="start" type="date" placeholder="Startdatum" class="border p-2 rounded"/>-->
-        <!--            <input v-model="end" type="date" placeholder="Enddatum" class="border p-2 rounded"/>-->
-        <!--            <input v-model="kindOfMeter" type="text" placeholder="Art des Zählers" class="border p-2 rounded"/>-->
-        <!--            <button @click="fetchReadings" class="bg-blue-600 text-white px-4 py-2 rounded">Filtern</button>-->
-        <!--        </div>-->
-
         <div class="card grid grid-cols-1 md:grid-cols-2 gap-4">
             <InputGroup>
-                <InputGroupAddon>
-                    <i class="pi pi-user"></i>
-                </InputGroupAddon>
-                <!--<InputText v-model="customer" placeholder="Customer ID" style="width: 100%"/>-->
+                <InputGroupAddon><i class="pi pi-user"/></InputGroupAddon>
                 <InputMask
                     v-model="customer"
                     mask="********-****-****-****-************"
-                    placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
-                    class="p-inputtext p-component w-full"
+                    placeholder="Kunden-ID"
+                    class="w-full"
                 />
-                <p
-                    v-if="customer && !isValidUuid()"
-                    class="flex items-center gap-2 bg-red-50 border border-red-200 text-red-600 rounded px-3 py-2 mt-2 text-sm"
-                >
-                    <i class="pi pi-exclamation-triangle"></i>
-                    \(0-9, a-f\)\.
-                </p>
+                <p v-if="customer && !isValidUuid()" class="text-red-500 text-sm mt-1">Ungültige UUID</p>
             </InputGroup>
+
             <InputGroup>
-                <InputGroupAddon>
-                    <i class="pi pi-map"></i>
-                </InputGroupAddon>
-                <Dropdown v-model="selectedKindOfMeter" :options="kindOfMeters" checkmark :highlightOnSelect="false"
-                          optionLabel="name" placeholder="Kind Of Meter"/>
+                <InputGroupAddon><i class="pi pi-map"/></InputGroupAddon>
+                <Dropdown
+                    v-model="selectedKindOfMeter"
+                    :options="kindOfMeters"
+                    optionLabel="name"
+                    placeholder="Zählertyp"
+                    class="w-full"
+                />
             </InputGroup>
+
             <InputGroup>
-                <InputGroupAddon>
-                    <i class="pi pi-calendar"></i>
-                </InputGroupAddon>
-                <Calendar v-model="start" placeholder="Start Date"/>
+                <InputGroupAddon><i class="pi pi-calendar"/></InputGroupAddon>
+                <Calendar v-model="start" placeholder="Startdatum" class="w-full"/>
             </InputGroup>
+
             <InputGroup>
-                <InputGroupAddon>
-                    <i class="pi pi-calendar"></i>
-                </InputGroupAddon>
-                <Calendar v-model="end" placeholder="End Date"/>
+                <InputGroupAddon><i class="pi pi-calendar"/></InputGroupAddon>
+                <Calendar v-model="end" placeholder="Enddatum" class="w-full"/>
             </InputGroup>
         </div>
 
-        <div class="card flex justify-center mt-4 mb-6">
-            <Button @click="fetchReadings" label="Filtern" icon="pi pi-filter" severity="secondary" class="px-4 py-2 mr-2"/>
+        <div class="flex justify-center mt-4 mb-6">
+            <Button label="Filtern" icon="pi pi-filter" @click="fetchReadings" severity="secondary"/>
         </div>
 
-        <Message v-if="loading" severity="info" icon="pi pi-spin pi-spinner" class="mb-4">
-            Lade...
-        </Message>
-        <Message v-else-if="error" severity="error" icon="pi pi-times-circle" class="mb-4">
-            {{ error }}
-        </Message>
+        <Message v-if="loading" severity="info" icon="pi pi-spin pi-spinner">Lade...</Message>
+        <Message v-else-if="error" severity="error">{{ error }}</Message>
 
         <div class="card">
-
-            <Toolbar class="mb-6">
+            <Toolbar class="mb-4">
                 <template #start>
-                    <Button label="New" icon="pi pi-plus" class="px-4 py-2 mr-2" severity="secondary" @click="openNew"/>
-                    <!--                    <Button label="Delete" icon="pi pi-trash" severity="danger" variant="outlined"-->
-                    <!--                            @click="confirmDeleteSelected" :disabled="!selectedProducts || !selectedProducts.length"/>-->
+                    <Button label="Neue Ablesung" icon="pi pi-plus" @click="showCreateDialog = true" class="mr-2"/>
                 </template>
-
                 <template #end>
-                    <Button label="Import (CSV)" icon="pi pi-file-import" severity="secondary" class="mr-2"
-                                    @click="importReadingFile"/>
-                    <Button label="Export" icon="pi pi-file-export" severity="secondary" @click="openExportWindow"/>
+                    <Button label="Import" icon="pi pi-file-import" class="mr-2" @click="importReadingFile"/>
+                    <Button label="Export" icon="pi pi-file-export" @click="openExportWindow"/>
                 </template>
             </Toolbar>
 
-            <!--            TODO: Edit & Delete Functionality Popup-->
-
             <DataTable
-                :value="readings"
-                paginator :rows="5"
-                :rowsPerPageOptions="[5, 10, 20, 50]"
-                removable-sort tableStyle="min-width: 50rem"
                 v-if="readings.length > 0"
+                :value="readings"
+                paginator
+                :rows="5"
+                :rowsPerPageOptions="[5, 10, 20, 50]"
+                removable-sort
+                tableStyle="min-width: 50rem"
+                @row-click="openDetailView($event.data)"
             >
-                <Column field="id" header="Id" sortable></Column>
-<!--                <Column field="customer.id" header="Customer Id" sortable></Column>-->
-                <Column field="customer.lastName" header="Customer" sortable>
+                <Column field="customer.lastName" header="Kunde" sortable="true">
                     <template #body="slotProps">
-                        <div class="flex align-items-center gap-2">
-                            <Avatar icon="pi pi-user" shape="circle" class="mr-2"/>
-                            <Avatar :label="getInitials(slotProps.data.customer)" class="mr-2"/>
+                        <div class="flex items-center gap-2">
+                            <Avatar :label="getInitials(slotProps.data.customer)"/>
                             <span>{{ slotProps.data.customer.lastName }}, {{ slotProps.data.customer.firstName }}</span>
                         </div>
                     </template>
                 </Column>
-                <Column field="dateOfReading" header="Date Of Reading" sortable>
+
+                <Column field="dateOfReading" header="Datum" sortable="true">
+                    <template #body="slotProps">{{ formatDate(slotProps.data.dateOfReading) }}</template>
+                </Column>
+
+                <Column field="kindOfMeter" header="Typ"/>
+                <Column field="meterCount" header="Zählerstand" sortable="true"/>
+                <Column field="meterId" header="Zähler-ID"/>
+                <Column field="comment" header="Kommentar"/>
+                <Column field="substitute" header="Ersatzablesung"/>
+
+                <Column>
                     <template #body="slotProps">
-                        {{ formatDate(slotProps.data.dateOfReading) }}
+                        <Button icon="pi pi-pencil" rounded variant="outlined"
+                                @click.stop="editReading(slotProps.data)"/>
                     </template>
                 </Column>
-                <Column field="kindOfMeter" header="Kind Of Meter" sortable></Column>
-                <Column field="meterCount" header="Meter Count" sortable></Column>
-                <Column field="meterId" header="Meter Id" sortable></Column>
-<!--                <Column field="comment" header="Comment" sortable></Column>-->
-                <Column field="substitute" header="Substitute" sortable></Column>
-                <Column :exportable="false">
+
+                <Column>
                     <template #body="slotProps">
-                        <Button icon="pi pi-pencil" variant="outlined" rounded class="mr-0" @click="editReading(slotProps.data)" />
-                    </template>
-                </Column>
-                <Column :exportable="false">
-                    <template #body="slotProps">
-                        <Button icon="pi pi-trash" variant="outlined" rounded severity="danger" @click="confirmDeleteProduct(slotProps.data)" />
+                        <Button
+                            icon="pi pi-trash"
+                            rounded
+                            variant="outlined"
+                            severity="danger"
+                            @click.stop="deleteReadingById(slotProps.data.id)"
+                        />
                     </template>
                 </Column>
             </DataTable>
-            <Message v-else severity="info" icon="pi pi-info-circle" class="mt-4">
-                Basierend auf den mitgegebenen Parametern konnten keine geeigneten Ablesungen gefunden werden.
-            </Message>
+
+            <Message v-else severity="info">Keine Ablesungen gefunden.</Message>
         </div>
-
-
-        <!--        <table v-else class="min-w-full divide-y divide-gray-200 shadow rounded-lg overflow-hidden">-->
-        <!--            <thead class="bg-gray-50">-->
-        <!--            <tr>-->
-        <!--                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">ID</th>-->
-        <!--                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Customer ID-->
-        <!--                </th>-->
-        <!--                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Date</th>-->
-        <!--                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Value</th>-->
-        <!--            </tr>-->
-        <!--            </thead>-->
-        <!--            <tbody class="bg-white divide-y divide-gray-200">-->
-        <!--            <tr-->
-        <!--                v-for="(reading, index) in readings"-->
-        <!--                :key="reading.id"-->
-        <!--                :class="index % 2 === 0 ? 'bg-white' : 'bg-gray-50'"-->
-        <!--                class="hover:bg-blue-50 transition-colors"-->
-        <!--            >-->
-        <!--                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{{ reading.id }}</td>-->
-        <!--                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{{ reading.customerId }}</td>-->
-        <!--                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{{ reading.date }}</td>-->
-        <!--                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{{ reading.value }}</td>-->
-        <!--            </tr>-->
-        <!--            </tbody>-->
-        <!--        </table>-->
     </div>
-<!--    <ReadingDetail v-if="editingReading" :reading="editingReading" v-model:visible="showDetailDialog"-->
-<!--                   @save="async (updatedReading) => { await updateReading(updatedReading); await fetchReadings(); }"-->
-<!--                   @cancel="() => { showDetailDialog = false; }"/>-->
-    <ReadingDetail v-if="showDetailDialog" :reading="editingReading" @close="showDetailDialog=false"></ReadingDetail>
-<!--    <CreateReading v-if="createReading" v-model:visible="showReadingDialog" @save="addReading"-->
-<!--                   @cancel="() => { showReadingDialog = false; }"/>-->
 
-    <ReadingExport
-        v-if="showExportWindow"
-        :readings="readings"
-        @close="showExportWindow=false;"
+    <ReadingDetail
+        v-if="selectedReading"
+        :reading="selectedReading"
+        :visible="showDetailDialog"
+        @close="showDetailDialog = false"
     />
 
-    <LoadingOverlay :visible="importLoading" message="Importing readings, please wait..." />
+    <ReadingCreate
+        v-if="showCreateDialog"
+        :visible="showCreateDialog"
+        @close="showCreateDialog = false"
+        @save="handleCreateSave"
+    />
+
+    <ReadingEdit
+        v-if="editingReading"
+        :reading="editingReading"
+        :visible="showEditDialog"
+        @close="showEditDialog = false"
+        @save="handleEditSave"
+    />
+
+    <ReadingExport v-if="showExportWindow" :readings="readings" @close="showExportWindow = false"/>
 </template>
