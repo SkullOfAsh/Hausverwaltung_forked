@@ -3,84 +3,160 @@ package swm.cli;
 import picocli.CommandLine;
 import picocli.CommandLine.Command;
 import picocli.CommandLine.Option;
-import picocli.CommandLine.Parameters;
+import swm.customer.CustomerDao;
+import swm.customer.ImportExportCustomer;
+import swm.database.DatabaseConnection;
+import swm.database.IDatabaseConnection;
+import swm.reading.ImportExportReadings;
+import swm.reading.ReadingDao;
 
+import java.io.File;
+import java.io.FileWriter;
+import java.nio.charset.StandardCharsets;
+import java.sql.Connection;
+import java.sql.SQLException;
 import java.util.Scanner;
 import java.util.concurrent.Callable;
 
-@Command(name = "data-exchange", mixinStandardHelpOptions = true, version = "1.0",
-        description = "Exportiert und Importiert Kunden- und Belegdaten (JSON,XML,CSV)")
+/**
+ * Dauerhaft laufende CLI für Datenimport/-export (Kunden, Readings).
+ * Wird z. B. parallel zum Server gestartet.
+ */
+@Command(
+        name = "data-exchange",
+        mixinStandardHelpOptions = true,
+        version = "1.0",
+        description = "Importiert und exportiert Kunden- und Zählerdaten (CSV, JSON, XML)."
+)
 public class DataExchangeCLI implements Callable<Integer> {
-    public static void main(String[] args) {
-        final Scanner sc = new Scanner(System.in);
-        final String input = sc.nextLine();
-        System.out.println("Data-Exchange wurde gestartet. 'exit' zum Beenden.");
 
-        while (true) {
-            if (input.trim().equalsIgnoreCase("help") || input.trim().equalsIgnoreCase("-h") ||
-                    input.trim().equalsIgnoreCase("--help")) {
-                new CommandLine(new DataExchangeCLI()).usage(System.out);
-
-                continue;
-            }
-
-            if (input.trim().equalsIgnoreCase("exit")) {
-                System.out.println("Programm beendet");
-                break;
-            }
-
-            final String[] commandArgs = input.split("\\s+");
-
-            final int exitCode;
-
-            if (args.length != 0) {
-                exitCode = new CommandLine(new DataExchangeCLI()).execute(args);
-            } else  {
-                exitCode = new CommandLine(new DataExchangeCLI()).execute(commandArgs);
-            }
-
-            if (exitCode == 0) {
-                System.exit(exitCode);
-            }
-        }
-    }
-
-    @Option(names = {"-d", "--data"}, description = "Data: customers, readings", help = true)
-    private String data;
-
-    @Option(names = {"-p", "--path"}, description = "Path: Filepath", required = true)
-    private String path;
-
-    @Option(names = {"-f", "--format"}, description = "Format: xml, csv, json", required = true)
-    private String format;
-
-    @Option(names = {"-m", "--mode"}, description = "Mode: import, export", required = true)
+    // CLI-Parameter
+    @Option(names = {"-m", "--mode"}, description = "Modus: import oder export", required = true)
     private String mode;
 
-    @Option(names = {"-q", "--quit"}, description = "Close the Application")
-    boolean optQuit = false;
+    @Option(names = {"-d", "--data"}, description = "Datenart: customers oder readings", required = true)
+    private String data;
+
+    @Option(names = {"-p", "--path"}, description = "Pfad zur Datei", required = true)
+    private String path;
+
+    @Option(names = {"-f", "--format"}, description = "Dateiformat: csv, json oder xml", required = true)
+    private String format;
+
+
+    // Referenzen auf DB und DAOs
+    private static IDatabaseConnection dbConnection;
+    private static CustomerDao customerDao;
+    private static ReadingDao readingDao;
+
+    /**
+     * CLI im Hintergrund starten – z. B. mit dem Server.
+     */
+    public static void startCli(IDatabaseConnection connectionProvider) {
+        try {
+            // Bestehende DB-Verbindung übernehmen
+            dbConnection = connectionProvider;
+            Connection connection = dbConnection.getConnection();
+
+            // DAOs initialisieren
+            customerDao = new CustomerDao(connection);
+            readingDao = new ReadingDao(connection);
+
+            System.out.println("🟢 DataExchangeCLI gestartet. Tippe 'help' oder 'exit'.");
+
+            // Eingabeschleife
+            Scanner scanner = new Scanner(System.in);
+            CommandLine cmd = new CommandLine(new DataExchangeCLI());
+
+            while (true) {
+                System.out.print("> ");
+                String input = scanner.nextLine().trim();
+
+                if (input.isEmpty()) continue;
+                if (input.equalsIgnoreCase("exit")) {
+                    System.out.println("👋 CLI beendet.");
+                    break;
+                }
+                if (input.equalsIgnoreCase("help") ||
+                        input.equalsIgnoreCase("-h") ||
+                        input.equalsIgnoreCase("--help")) {
+                    cmd.usage(System.out);
+                    continue;
+                }
+
+                String[] args = input.split("\\s+");
+                try {
+                    cmd.execute(args);
+                } catch (Exception e) {
+                    System.err.println("❌ Fehler: " + e.getMessage());
+                }
+            }
+
+        } catch (SQLException e) {
+            System.err.println("❌ Fehler beim Zugriff auf Datenbank: " + e.getMessage());
+        }
+    }
+
 
     @Override
-    public Integer call() throws Exception {
-        switch (mode) {
-            case "import":
-                System.out.printf("Import: %s als %s%n", path, format);
-                break;
-            case "export":
-                System.out.printf("Export: %s als %s%n", path, format);
-                break;
-            default:
-                System.out.printf("Mode " + mode + " is not a valid mode");
-                break;
+    public Integer call() {
+        try {
+            switch (mode.toLowerCase()) {
+                case "import" -> importData();
+                case "export" -> exportData();
+                default -> {
+                    System.err.println("❌ Ungültiger Modus: " + mode);
+                    return 1;
+                }
+            }
+            System.out.println("✅ Vorgang abgeschlossen.");
+            return 0;
+        } catch (Exception e) {
+            System.err.println("❌ Fehler: " + e.getMessage());
+            e.printStackTrace();
+            return 1;
         }
-        System.out.println("Data-Exchange successfully!");
-        return 0;
     }
+
 
     private void importData() {
+        File file = new File(path);
+        if (!file.exists())
+            throw new RuntimeException("Datei nicht gefunden: " + path);
 
+        switch (data.toLowerCase()) {
+            case "customers" -> {
+                System.out.printf("➡️ Importiere Kunden aus %s (%s)%n", path, format);
+                new ImportExportCustomer(customerDao).importCustomers(file, format);
+            }
+            case "readings" -> {
+                System.out.printf("➡️ Importiere Zählerstände aus %s (%s)%n", path, format);
+                new ImportExportReadings(readingDao, customerDao).importReadings(file, format);
+            }
+            default -> throw new RuntimeException("Unbekannte Datenart: " + data);
+        }
     }
-    private void exportData() {
 
+    private void exportData() throws Exception {
+        File file = new File(path);
+
+        switch (data.toLowerCase()) {
+            case "customers" -> {
+                System.out.printf("⬅️ Exportiere Kunden nach %s (%s)%n", path, format);
+                String out = new ImportExportCustomer(customerDao).exportCustomers(format);
+                writeFile(out, file);
+            }
+            case "readings" -> {
+                System.out.println("❌ Export von Readings ist noch nicht implementiert.");
+            }
+            default -> throw new RuntimeException("Unbekannte Datenart: " + data);
+        }
+    }
+
+    private void writeFile(String content, File file) throws Exception {
+        try (FileWriter writer = new FileWriter(file, StandardCharsets.UTF_8)) {
+            writer.write(content);
+        }
+        System.out.println("💾 Datei gespeichert: " + file.getAbsolutePath());
     }
 }

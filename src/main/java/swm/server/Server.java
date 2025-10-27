@@ -70,4 +70,9 @@ public class Server {
         }
         System.out.println("Server stopped.");
     }
+
+    // Returns the active used DBConnection to start the CLI-Interface
+    public static IDatabaseConnection getDatabaseConnection() {
+        return dbConnection;
+    }
 }
