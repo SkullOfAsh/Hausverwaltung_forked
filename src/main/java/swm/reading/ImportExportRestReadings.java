@@ -25,6 +25,7 @@ public class ImportExportRestReadings {
 
     public void registerRoutes(Javalin app) {
         app.post("/readings/import", this::importReadings);
+        app.get("/readings/export", this::exportReadings);
     }
 
     private void importReadings(Context ctx) {
@@ -66,6 +67,41 @@ public class ImportExportRestReadings {
                     System.err.println("Could not delete temporary file: " + tempFile.getAbsolutePath());
                 }
             }
+        }
+    }
+
+    private void exportReadings(Context ctx) {
+        try {
+            String format = ctx.formParam("format");
+
+            if (format == null || (!format.equals("json") && !format.equals("xml") && !format.equals("csv"))) {
+                ctx.status(400).result("Invalid format");
+                return;
+            }
+
+            ImportExportReadings exporter = new ImportExportReadings(readingDao, customerDao);
+            String data = exporter.exportReadings(format);
+
+            switch (format) {
+                case "json":
+                    ctx.contentType("application/json");
+                    break;
+                case "xml":
+                    ctx.contentType("application/xml; charset=UTF-8");
+                    break;
+                case "csv":
+                    ctx.contentType("text/csv; charset=UTF-8");
+                    break;
+                default:
+                    ctx.status(400).result("Invalid export format: " + format);
+                    return;
+            }
+
+            ctx.header("Content-Disposition", "attachment; filename=customers." + format);
+            ctx.result(data);
+        } catch (Exception e) {
+            e.printStackTrace();
+            ctx.status(500).result("Server error: " + e.getMessage());
         }
     }
 }

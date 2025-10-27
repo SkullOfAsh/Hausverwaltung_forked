@@ -63,7 +63,30 @@ export const deleteReading = async (id) => {
     }
 };
 
-// --- Import/Export ---
+export const exportReadings = async (format) => {
+    try {
+        const response = await api.get('/readings/export', {
+            params: { format: format.toLowerCase() },
+            responseType: 'blob'
+        });
+
+        const blob = new Blob([response.data], { type: response.headers['content-type'] });
+        const url = window.URL.createObjectURL(blob);
+
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `readings.${format.toLowerCase()}`;
+        document.body.appendChild(link);
+        link.click()
+
+        document.body.removeChild(link);
+        window.URL.revokeObjectURL(url);
+    } catch (error) {
+        console.error(`Error exporting readings (${format}):`, error);
+        alert("Export failed: " + error.message);
+    }
+};
+
 export const importReadings = async (file) => {
     const formData = new FormData();
     formData.append('file', file);
@@ -72,91 +95,10 @@ export const importReadings = async (file) => {
 
     try {
         await api.post('/readings/import', formData, {
-            headers: {'Content-Type': 'multipart/form-data'}
+            headers: { 'Content-Type': 'multipart/form-data' }
         });
     } catch (error) {
         console.error("Error importing readings:", error);
         throw error;
     }
-};
-
-// frontend/src/api/readingApi.js
-
-export const exportReading = ({readings, format}) => {
-    if (!readings || readings.length === 0) {
-        alert("Keine Ablesungen zum Exportieren vorhanden!");
-        return;
-    }
-
-    let dataStr;
-    let mimeType;
-    let filename = `readings_export.${format}`;
-
-    switch (format.toLowerCase()) {
-        case 'json':
-            dataStr = JSON.stringify(readings, null, 2);
-            mimeType = 'application/json';
-            break;
-        case 'csv':
-            dataStr = readingsToCsv(readings);
-            mimeType = 'text/csv';
-            break;
-        case 'xml':
-            dataStr = readingsToXml(readings);
-            mimeType = 'application/xml';
-            break;
-        default:
-            alert("Unbekanntes Format: " + format);
-            return;
-    }
-
-    const blob = new Blob([dataStr], {type: mimeType});
-    const url = URL.createObjectURL(blob);
-
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = filename;
-    link.click();
-
-    URL.revokeObjectURL(url);
-};
-
-const readingsToCsv = (readings) => {
-    const dateFormatter = (d) => {
-        const date = new Date(d);
-        return `${String(date.getDate()).padStart(2, '0')}.${String(date.getMonth() + 1).padStart(2, '0')}.${date.getFullYear()}`;
-    };
-
-    let csv = '';
-    readings.forEach(r => {
-        csv += `"Kunde";"${r.customer.id}"\n`;
-        csv += `"Zählernummer";"${r.meterId}"\n`;
-        csv += `;;\n`;
-        csv += `"Datum";"Zählerstand in MWh";"Kommentar"\n`;
-        csv += `${dateFormatter(r.dateOfReading)};${r.meterCount};${r.comment || ''}\n\n`;
-    });
-
-    return csv;
-};
-
-const readingsToXml = (readings) => {
-    const dateFormatter = (d) => {
-        const date = new Date(d);
-        return `${String(date.getDate()).padStart(2, '0')}.${String(date.getMonth() + 1).padStart(2, '0')}.${date.getFullYear()}`;
-    };
-
-    let xml = `<?xml version="1.0" encoding="UTF-8"?>\n<readings>\n`;
-    readings.forEach(r => {
-        xml += `  <reading>\n`;
-        xml += `    <customerId>${r.customer.id}</customerId>\n`;
-        xml += `    <meterId>${r.meterId}</meterId>\n`;
-        xml += `    <date>${dateFormatter(r.dateOfReading)}</date>\n`;
-        xml += `    <meterCount>${r.meterCount}</meterCount>\n`;
-        xml += `    <comment>${r.comment || ''}</comment>\n`;
-        xml += `    <substitute>${r.substitute}</substitute>\n`;
-        xml += `    <kindOfMeter>${r.kindOfMeter}</kindOfMeter>\n`;
-        xml += `  </reading>\n`;
-    });
-    xml += `</readings>`;
-    return xml;
-};
+}
