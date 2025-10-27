@@ -1,5 +1,12 @@
 package swm.reading;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.SerializationFeature;
+import com.fasterxml.jackson.dataformat.csv.CsvMapper;
+import com.fasterxml.jackson.dataformat.csv.CsvSchema;
+import com.fasterxml.jackson.dataformat.xml.XmlMapper;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import swm.customer.Customer;
 import swm.customer.CustomerDao;
 
@@ -7,9 +14,7 @@ import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.UUID;
+import java.util.*;
 
 public class ImportExportReadings {
     private final ReadingDao readingDao;
@@ -56,9 +61,9 @@ public class ImportExportReadings {
                     }
                 }
 
-                if(!exist){
+                if (!exist) {
                     readingDao.createReading(r, customerDao);
-                }else {
+                } else {
                     System.out.println("Reading with id: " + r.getId() + "was skipped");
                 }
 
@@ -146,28 +151,97 @@ public class ImportExportReadings {
     }
 
 
-//    public String exportReadings(String format) {
-//        try {
-//            switch (format.toLowerCase()) {
-//                case "json": return exportReadingsJson();
-//                case "xml": return exportReadingsXml();
-//                case "csv": return exportReadingsCsv();
-//                default: throw new IllegalArgumentException("Unknown format: " + format);
-//            }
-//        } catch (Exception e) {
-//            throw new RuntimeException("Error exporting readings: " + e);
-//        }
-//    }
-//
-//    private String exportReadingsJson() {
-//        throw new UnsupportedOperationException("Not yet implemented");
-//    }
-//
-//    private String exportReadingsXml() {
-//        throw new UnsupportedOperationException("Not yet implemented");
-//    }
-//
-//    private String exportReadingsCsv() {
-//        throw new UnsupportedOperationException("Not yet implemented");
-//    }
+    public String exportReadings(String format) {
+        try {
+            List<Reading> readings = readingDao.getFilteredReadings(customerDao, null, null, null, null);
+
+            return switch (format.toLowerCase()) {
+                case "json" -> exportReadingsJson(readings);
+                case "xml" -> exportReadingsXml(readings);
+                case "csv" -> exportReadingsCsv(readings);
+                default -> throw new IllegalArgumentException("Unknown format: " + format);
+            };
+        } catch (Exception e) {
+            throw new RuntimeException("Error exporting readings: " + e);
+        }
+    }
+
+    private String exportReadingsJson(List<Reading> readings) throws IOException {
+        List<Map<String, Object>> jsonRows = new ArrayList<>();
+        DateTimeFormatter dateFormatter = DateTimeFormatter.ofPattern("dd.MM.yyyy");
+
+        for (Reading r : readings) {
+            Map<String, Object> row = new LinkedHashMap<>();
+            row.put("UUID", r.getId() != null ? r.getId().toString() : "");
+            row.put("CustomerId", r.getCustomer() != null ? r.getCustomer().getId().toString() : "");
+            row.put("MeterId", r.getMeterId());
+            row.put("DateOfReading", r.getDateOfReading() != null ? r.getDateOfReading().format(dateFormatter) : "");
+            row.put("MeterCount", r.getMeterCount());
+            row.put("Comment", r.getComment());
+            row.put("KindOfMeter", r.getKindOfMeter() != null ? r.getKindOfMeter().name() : "");
+            jsonRows.add(row);
+        }
+
+        ObjectMapper mapper = new ObjectMapper();
+        mapper.registerModule(new JavaTimeModule());
+        mapper.configure(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS, false);
+        return mapper.writerWithDefaultPrettyPrinter().writeValueAsString(jsonRows);
+    }
+
+    private String exportReadingsXml(List<Reading> readings) throws IOException {
+        List<Map<String, Object>> xmlRows = new ArrayList<>();
+        DateTimeFormatter dateFormatter = DateTimeFormatter.ofPattern("dd.MM.yyyy");
+
+        for (Reading r : readings) {
+            Map<String, Object> row = new LinkedHashMap<>();
+            row.put("UUID", r.getId() != null ? r.getId().toString() : "");
+            row.put("CustomerId", r.getCustomer() != null ? r.getCustomer().getId().toString() : "");
+            row.put("MeterId", r.getMeterId());
+            row.put("DateOfReading", r.getDateOfReading() != null ? r.getDateOfReading().format(dateFormatter) : "");
+            row.put("MeterCount", r.getMeterCount());
+            row.put("Comment", r.getComment());
+            row.put("KindOfMeter", r.getKindOfMeter() != null ? r.getKindOfMeter().name() : "");
+            xmlRows.add(row);
+        }
+
+        XmlMapper mapper = new XmlMapper();
+        mapper.registerModule(new JavaTimeModule());
+        mapper.configure(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS, false);
+        return mapper.writer().withRootName("readings").with(SerializationFeature.INDENT_OUTPUT).writeValueAsString(xmlRows);
+    }
+
+    private String exportReadingsCsv(List<Reading> readings) throws IOException {
+        CsvMapper mapper = new CsvMapper();
+        JavaTimeModule javaTimeModule = new JavaTimeModule();
+        mapper.registerModule(javaTimeModule);
+
+        CsvSchema schema = CsvSchema.builder()
+                .addColumn("UUID")
+                .addColumn("CustomerId")
+                .addColumn("MeterId")
+                .addColumn("DateOfReading")
+                .addColumn("MeterCount")
+                .addColumn("Comment")
+                .addColumn("KindOfMeter")
+                .setUseHeader(true)
+                .setColumnSeparator(',')
+                .build();
+
+        List<Map<String, String>> rows = new ArrayList<>();
+        DateTimeFormatter df = DateTimeFormatter.ofPattern("dd.MM.yyyy");
+
+        for (Reading r : readings) {
+            Map<String, String> row = new LinkedHashMap<>();
+            row.put("UUID", r.getId() != null ? r.getId().toString() : "");
+            row.put("CustomerId", r.getCustomer() != null ? r.getCustomer().getId().toString() : "");
+            row.put("MeterId", r.getMeterId());
+            row.put("DateOfReading", r.getDateOfReading() != null ? r.getDateOfReading().format(df) : "");
+            row.put("MeterCount", String.valueOf(r.getMeterCount()));
+            row.put("Comment", r.getComment() != null ? r.getComment() : "");
+            row.put("KindOfMeter", r.getKindOfMeter() != null ? r.getKindOfMeter().name() : "");
+            rows.add(row);
+        }
+
+        return "\uFEFF" + mapper.writer(schema).writeValueAsString(rows);
+    }
 }

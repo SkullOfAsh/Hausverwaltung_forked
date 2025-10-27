@@ -18,10 +18,6 @@ import java.sql.SQLException;
 import java.util.Scanner;
 import java.util.concurrent.Callable;
 
-/**
- * Dauerhaft laufende CLI für Datenimport/-export (Kunden, Readings).
- * Wird z. B. parallel zum Server gestartet.
- */
 @Command(
         name = "data-exchange",
         mixinStandardHelpOptions = true,
@@ -43,28 +39,20 @@ public class DataExchangeCLI implements Callable<Integer> {
     @Option(names = {"-f", "--format"}, description = "Dateiformat: csv, json oder xml", required = true)
     private String format;
 
-
-    // Referenzen auf DB und DAOs
     private static IDatabaseConnection dbConnection;
     private static CustomerDao customerDao;
     private static ReadingDao readingDao;
 
-    /**
-     * CLI im Hintergrund starten – z. B. mit dem Server.
-     */
     public static void startCli(IDatabaseConnection connectionProvider) {
         try {
-            // Bestehende DB-Verbindung übernehmen
             dbConnection = connectionProvider;
             Connection connection = dbConnection.getConnection();
 
-            // DAOs initialisieren
             customerDao = new CustomerDao(connection);
             readingDao = new ReadingDao(connection);
 
             System.out.println("🟢 DataExchangeCLI gestartet. Tippe 'help' oder 'exit'.");
 
-            // Eingabeschleife
             Scanner scanner = new Scanner(System.in);
             CommandLine cmd = new CommandLine(new DataExchangeCLI());
 
@@ -147,7 +135,9 @@ public class DataExchangeCLI implements Callable<Integer> {
                 writeFile(out, file);
             }
             case "readings" -> {
-                System.out.println("❌ Export von Readings ist noch nicht implementiert.");
+                System.out.printf("⬅️ Exportiere Kunden nach %s (%s)%n", path, format);
+                String out = new ImportExportReadings(readingDao, customerDao).exportReadings(format);
+                writeFile(out, file);
             }
             default -> throw new RuntimeException("Unbekannte Datenart: " + data);
         }
