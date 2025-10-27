@@ -72,7 +72,7 @@ public class ImportExportRestReadings {
 
     private void exportReadings(Context ctx) {
         try {
-            String format = ctx.formParam("format");
+            String format = ctx.queryParam("format");
 
             if (format == null || (!format.equals("json") && !format.equals("xml") && !format.equals("csv"))) {
                 ctx.status(400).result("Invalid format");
