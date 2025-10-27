@@ -25,11 +25,18 @@ public class ImportExportCustomer {
     }
 
 
-    //import methods
+    /**
+     * Imports customer data from a file in the specified format.
+     * Currently, supports CSV import and prevents duplicate entries based on UUID.
+     *
+     * @param file   the input file to import
+     * @param format the format of the file (e.g. "csv")
+     */
     public void importCustomers(File file, String format) {
         try {
             List<Customer> customers;
 
+            //choose the import method based on file format
             switch (format.toLowerCase()) {
 //                case "json":
 //                    customers = importJson(file);
@@ -44,8 +51,10 @@ public class ImportExportCustomer {
                     throw new IllegalArgumentException("Unknown format: " + format);
             }
 
+            //load all existing customers from the database for duplicate check
             List<Customer> existingCustomers = customerDao.readAllCustomers();
 
+            //check for existing customer with the same UUID
             for (Customer c : customers) {
                 if (c.getId() == null) {
                     c.setId(UUID.randomUUID());
@@ -89,15 +98,25 @@ public class ImportExportCustomer {
 //        return xmlMapper.readValue(file, new TypeReference<List<Customer>>() {});
 //    }
 
+    /**
+     * Imports customers from a CSV file with German date format (dd.MM.yyyy).
+     * Handles gender conversion ("Herr", "Frau", "Divers") and ensures UTF-8 compatibility.
+     *
+     * @param file the input CSV file
+     * @return list of Customer objects parsed from the file
+     */
     private List<Customer> importCsv(File file) throws IOException {
+        //initialize the CSV mapper and register modules for date handling
         CsvMapper csvMapper = new CsvMapper();
         csvMapper.registerModule(new JavaTimeModule());
 
+        //define German date format and register a custom LocalDate deserializer
         DateTimeFormatter germanFormatter = DateTimeFormatter.ofPattern("dd.MM.yyyy");
         SimpleModule module = new SimpleModule();
         module.addDeserializer(LocalDate.class, new LocalDateDeserializer(germanFormatter));
         csvMapper.registerModule(module);
 
+        //define the CSV schema with expected column names
         CsvSchema schema = CsvSchema.builder()
                 .addColumn("UUID")
                 .addColumn("Anrede")
@@ -109,6 +128,7 @@ public class ImportExportCustomer {
                 .setReorderColumns(true)
                 .build();
 
+        //read the file content line by line (UTF-8 encoded)
         String content;
         try (InputStreamReader isr = new InputStreamReader(new FileInputStream(file), StandardCharsets.UTF_8);
              BufferedReader br = new BufferedReader(isr)) {
@@ -120,10 +140,12 @@ public class ImportExportCustomer {
             content = sb.toString();
         }
 
+        //remove BOM (Byte Order Mark) if present to avoid parsing errors
         if (content.startsWith("\uFEFF")) {
             content = content.substring(1);
         }
 
+        //read each row of the CSV file as a key-value map
         MappingIterator<Map<String, String>> mappingIterator =
                 csvMapper.readerFor(Map.class).with(schema).readValues(content);
 
@@ -132,6 +154,7 @@ public class ImportExportCustomer {
             Map<String, String> row = mappingIterator.next();
             Customer c = new Customer();
 
+            //parse and assign UUID
             String uuidStr = row.get("UUID");
             if (uuidStr != null && !uuidStr.isEmpty()) {
                 c.setId(UUID.fromString(uuidStr));
@@ -139,6 +162,7 @@ public class ImportExportCustomer {
                 c.setId(UUID.randomUUID());
             }
 
+            //convert German salutation to gender enum
             String formOfAddress = row.get("Anrede");
             if ("Herr".equalsIgnoreCase(formOfAddress)) {
                 c.setGender(Customer.Gender.M);
@@ -150,9 +174,11 @@ public class ImportExportCustomer {
                 c.setGender(Customer.Gender.U);
             }
 
+            //assign first name and last name
             c.setFirstName(row.get("Vorname"));
             c.setLastName(row.get("Nachname"));
 
+            //parse and assign birthdate
             String birthDateStr = row.get("Geburtsdatum");
             if (birthDateStr != null && !birthDateStr.isEmpty()) {
                 c.setBirthDate(LocalDate.parse(birthDateStr, germanFormatter));
@@ -165,7 +191,13 @@ public class ImportExportCustomer {
     }
 
 
-    //export methods
+
+    /**
+     * Exports all customers into the specified format (JSON, XML, CSV).
+     *
+     * @param format export format ("json", "xml", "csv")
+     * @return the exported data as a string
+     */
     public String exportCustomers(String format){
         try {
             switch (format.toLowerCase()) {
@@ -203,6 +235,8 @@ public class ImportExportCustomer {
                 jsonRows.add(row);
             }
 
+            //configure ObjectMapper with proper date handling and pretty-printing
+            //objectMapper converts Java objects into JSON format.
             ObjectMapper jsonMapper = new ObjectMapper();
             jsonMapper.registerModule(new JavaTimeModule());
             //PrettyPrinter for better readability
@@ -212,7 +246,10 @@ public class ImportExportCustomer {
         }
     }
 
-
+    /**
+     * Exports customer data as formatted JSON.
+     * Converts gender enums and formats dates in German style (dd.MM.yyyy).
+     */
     private String exportCustomersXml(){
         try{
             List<Customer> customers = customerDao.readAllCustomers();
@@ -248,7 +285,10 @@ public class ImportExportCustomer {
     }
 
 
-
+    /**
+     * Exports customer data as CSV (UTF-8 + BOM) with German date format.
+     * Ensures correct column headers and special character handling.
+     */
     private String exportCustomersCsv(){
         try {
             List<Customer> getCustomers = customerDao.readAllCustomers();

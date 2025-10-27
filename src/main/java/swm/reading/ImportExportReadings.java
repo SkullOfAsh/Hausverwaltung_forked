@@ -20,6 +20,14 @@ public class ImportExportReadings {
         this.customerDao = customerDao;
     }
 
+    /**
+     * Imports meter readings from a CSV file.
+     * Determines the meter type (e.g. Strom, Wasser, Heizung) from the file name.
+     * Avoids duplicate entries based on customer ID, meter ID, and date of reading.
+     *
+     * @param file   the CSV file to import
+     * @param format expected format, currently only "csv" supported
+     */
     public void importReadings(File file, String format) {
         try {
             List<Reading> readings;
@@ -68,12 +76,24 @@ public class ImportExportReadings {
         }
     }
 
+    /**
+     * Parses a CSV file containing meter readings for a specific type (e.g. Strom, Wasser).
+     * Handles meter replacements ("Zählertausch") by updating the meter ID from comments.
+     *
+     * @param file         the input CSV file
+     * @param kindOfMeter  the meter type (HEIZUNG, STROM, WASSER)
+     * @return list of Reading objects extracted from the file
+     */
     private List<Reading> importMeterCsv(File file, Reading.KindOfMeter kindOfMeter) {
+        //create a list to store all readings imported from the CSV file
         List<Reading> readings = new ArrayList<>();
         UUID customerId = null;
         String meterId = null;
+        //define the date format pattern used in the CSV (German format: dd.MM.yyyy)
         DateTimeFormatter dateFormatter = DateTimeFormatter.ofPattern("dd.MM.yyyy");
 
+        // BufferedReader wraps the InputStreamReader for efficient line-by-line reading of the CSV file
+        // InputStreamReader converts the byte stream into characters using UTF-8 encoding
         try (BufferedReader br = new BufferedReader(
                 new InputStreamReader(new FileInputStream(file), StandardCharsets.UTF_8))) {
 
@@ -84,18 +104,22 @@ public class ImportExportReadings {
                 line = line.trim();
                 if (line.isEmpty() || line.equals(";;")) continue;
 
+                //detect and extract the customer ID from the line starting with "Kunde"
                 if (line.startsWith("\"Kunde\"")) {
+                    //split the line by semicolons; -1 keeps empty fields instead of discarding them
                     String[] parts = line.split(";");
                     if (parts.length > 1) customerId = UUID.fromString(parts[1].replace("\"", ""));
                     continue;
                 }
 
+                //detect and extract the meter ID from the line starting with "Zählernummer"
                 if (line.startsWith("\"Zählernummer\"")) {
                     String[] parts = line.split(";");
                     if (parts.length > 1) meterId = parts[1].replace("\"", "");
                     continue;
                 }
 
+                //start reading actual meter data after the "Datum" line
                 if (line.startsWith("\"Datum\"")) {
                     dataSection = true;
                     continue;
@@ -106,18 +130,20 @@ public class ImportExportReadings {
                 if (parts.length < 2) continue;
 
                 try {
+                    //parse the reading date, meter value, and optional comment from the current CSV line
                     String dateStr = parts[0].replace("\"", "");
                     LocalDate date = LocalDate.parse(dateStr, dateFormatter);
                     double meterCount = Double.parseDouble(parts[1].replace(",", ".").replace("\"", ""));
                     String comment = (parts.length > 2) ? parts[2].replace("\"", "") : "";
 
-                    // Prüfen, ob ein Zählerwechsel-Kommentar vorhanden ist
+                    //Check if a meter replacement comment is present
                     if (comment != null && comment.toLowerCase().contains("zählertausch")) {
-                        // Neue Zählernummer aus Kommentar extrahieren
+                        //Extract the new meter number from the comment
                         String newMeterId = comment.replaceAll(".*neue Nummer\\s*", "").trim();
-                        meterId = newMeterId;  // ab jetzt für alle nachfolgenden Zeilen
+                        meterId = newMeterId;  //from now on, use this for all following lines
                     }
 
+                    //create a new Reading object and populate its fields
                     Reading r = new Reading();
                     r.setId(UUID.randomUUID());
                     r.setDateOfReading(date);
@@ -127,6 +153,7 @@ public class ImportExportReadings {
                     r.setSubstitute(comment != null && comment.toLowerCase().contains("zählertausch"));
                     r.setKindOfMeter(kindOfMeter);
 
+                    //link the reading to the corresponding customer if available
                     if (customerId != null) {
                         Customer c = new Customer();
                         c.setId(customerId);
@@ -135,6 +162,7 @@ public class ImportExportReadings {
 
                     readings.add(r);
                 } catch (Exception ex) {
+                    //skip malformed lines and print the reason for debugging
                     System.out.println("Skipping line: " + line + " (" + ex.getMessage() + ")");
                 }
             }
