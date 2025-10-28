@@ -6,6 +6,39 @@ import {getFilteredReadings} from "../api/readingApi.js";
 
 const isDark = inject('isDark')
 
+const searchQuery = ref('');
+const showCharts = ref(false);
+
+const errorMessage = ref('');
+
+const searchCustomer = async () => {
+    errorMessage.value = '';  // Reset
+    showCharts.value = false; // Charts erstmal verstecken
+
+    if (!searchQuery.value) {
+        errorMessage.value = 'Bitte geben Sie eine Kunden-ID ein.';
+        return;
+    }
+
+    try {
+        await fetchReadings();
+
+        if (!readings.value || readings.value.length === 0) {
+            errorMessage.value = 'Kein Kunde gefunden oder keine Daten vorhanden.';
+            return;
+        }
+
+        showCharts.value = true; // Charts nur zeigen, wenn Daten vorhanden
+    } catch (err) {
+        console.error(err);
+        errorMessage.value = 'Fehler beim Abrufen der Daten.';
+    }
+};
+
+
+
+
+
 const kindOfMeters = [
     {name: 'Alle', code: ''},
     {name: 'Strom', code: 'STROM'},
@@ -27,8 +60,18 @@ const fetchReadings = async () => {
     if (selectedKindOfMeter.value.code) {
         filters.kindOfMeter = selectedKindOfMeter.value.code;
     }
-    readings.value = await getFilteredReadings(filters);
+    if (searchQuery.value) {
+        filters.customer = searchQuery.value; // hier an Backend angepasst
+    } else {
+        readings.value = [];
+        return;
+    }
+
+
+    const allReadings = await getFilteredReadings(filters);
+    readings.value = allReadings;
 };
+
 
 // 1. Zeitreihe
 function getLineChartData() {
@@ -66,7 +109,7 @@ function getBarChartData() {
     return {
         labels: data.map(d => d.period),
         datasets: [{
-            label: 'Verbrauch',
+            label: 'Differenz Monate',
             data: data.map(d => d.value),
             backgroundColor: '#42A5F5'
         }]
@@ -78,22 +121,49 @@ function getBarChartOptions() {
 }
 
 function aggregateByPeriod(readings, period) {
+    // Sortiere alle Ablesungen nach Datum
+    const sortedReadings = [...readings].sort((a, b) => new Date(a.dateOfReading) - new Date(b.dateOfReading));
+
+    // Gruppiere nach Monat oder Jahr
     const groups = {};
-    readings.forEach(r => {
+    sortedReadings.forEach(r => {
         const date = new Date(r.dateOfReading);
         const key = period === 'year'
-            ? date.getFullYear()
+            ? date.getFullYear().toString()
             : `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
         if (!groups[key]) groups[key] = [];
         groups[key].push(r);
     });
+
+    let lastMeterCount = null;
+    let lastKey = null;
+
     return Object.entries(groups).map(([key, arr]) => {
-        const sorted = arr.sort((a, b) => new Date(a.dateOfReading) - new Date(b.dateOfReading));
-        const diff = sorted.length > 1
-            ? sorted[sorted.length - 1].meterCount - sorted[0].meterCount
-            : 0;
-        return {period: key, value: diff};
+        // Nimm die letzte Ablesung des Monats chronologisch
+        const lastReading = arr.sort((a, b) => new Date(a.dateOfReading) - new Date(b.dateOfReading)).slice(-1)[0];
+        const last = lastReading.meterCount;
+
+        const diff = lastMeterCount !== null ? last - lastMeterCount : 0;
+        lastMeterCount = last;
+
+        // Label richtig setzen
+        const label = lastKey
+            ? `${lastKey} → ${key}`
+            : key; // erster Balken: einfach der erste Monat/Jahr
+        lastKey = key;
+
+        return {
+            period: label,
+            value: diff
+        };
     });
+}
+
+
+
+function getMonthKey(key) {
+    const [year, month] = key.split('-');
+    return `${year}-${month}`;
 }
 
 // 3. Prozentuale Verteilung
@@ -123,7 +193,7 @@ function getColumnChartData() {
     return {
         labels: data.map(d => d.period),
         datasets: [{
-            label: 'Verbrauch pro Intervall',
+            label: 'Ablesungs-Differenz',
             data: data.map(d => d.value),
             backgroundColor: '#FFA726'
         }]
@@ -152,26 +222,49 @@ function aggregateIntervalDiffs(readings, period) {
 
 // 5. Kundenspezifischer Vergleich (Multi-Line)
 function getMultiLineChartData() {
-    const customerGroups = {};
-    readings.value.forEach(r => {
-        const customer = r.customer?.id || 'Unbekannt';
-        if (!customerGroups[customer]) customerGroups[customer] = [];
-        customerGroups[customer].push(r);
+    const allKinds = ['STROM', 'WASSER', 'HEIZUNG']; // alle Zählerarten, die immer angezeigt werden sollen
+    const meterGroups = {};
+
+    // Initialisiere Gruppen
+    allKinds.forEach(kind => {
+        meterGroups[kind] = [];
     });
-    const labels = Array.from(new Set(readings.value.map(r => formatDate(r.dateOfReading)))).sort();
-    const datasets = Object.entries(customerGroups).map(([customer, arr], idx) => {
+
+    // Sortiere Ablesungen chronologisch
+    const sortedReadings = [...readings.value].sort((a, b) => new Date(a.dateOfReading) - new Date(b.dateOfReading));
+
+    // Alle eindeutigen Datumslabels (chronologisch)
+    const labels = Array.from(new Set(sortedReadings.map(r => formatDate(r.dateOfReading))));
+
+    // Datensätze füllen
+    allKinds.forEach(kind => {
         const dataMap = {};
-        arr.forEach(r => dataMap[formatDate(r.dateOfReading)] = r.meterCount);
-        return {
-            label: customer,
-            data: labels.map(l => dataMap[l] || null),
-            fill: false,
-            borderColor: ['#42A5F5', '#66BB6A', '#FFA726', '#AB47BC'][idx % 4],
-            tension: 0.4
-        };
+        sortedReadings
+            .filter(r => r.kindOfMeter === kind)
+            .forEach(r => {
+                dataMap[formatDate(r.dateOfReading)] = r.meterCount;
+            });
+
+        // Fehlende Werte mit vorherigem Wert füllen (oder 0)
+        let lastValue = 0;
+        meterGroups[kind] = labels.map(l => {
+            if (dataMap[l] !== undefined) lastValue = dataMap[l];
+            return lastValue;
+        });
     });
-    return {labels, datasets};
+
+    // Datasets für Chart.js
+    const datasets = allKinds.map((kind, idx) => ({
+        label: kind,
+        data: meterGroups[kind],
+        fill: false,
+        borderColor: ['#42A5F5', '#66BB6A', '#FFA726', '#AB47BC'][idx % 4],
+        tension: 0.4
+    }));
+
+    return { labels, datasets };
 }
+
 
 function formatDate(dateStr) {
     const d = new Date(dateStr);
@@ -181,37 +274,54 @@ function formatDate(dateStr) {
 onMounted(fetchReadings);
 watch([selectedKindOfMeter, selectedPeriod], fetchReadings);
 
+
 </script>
 
 <template>
     <div class="p-6 max-w-6xl mx-auto">
         <div class="card mb-4 flex gap-4 items-center">
+            <input type="text" v-model="searchQuery" placeholder="Kunden-ID suchen" class="p-2 border rounded"/>
+            <button
+                @click="searchCustomer"
+                :disabled="!searchQuery"
+                class="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 disabled:opacity-50
+                disabled:cursor-not-allowed cursor-pointer">
+                Suchen
+            </button>
             <Dropdown v-model="selectedKindOfMeter" :options="kindOfMeters" optionLabel="name"
                       placeholder="Zählerart wählen"/>
             <Dropdown v-model="selectedPeriod" :options="periodOptions" optionLabel="name"
                       placeholder="Zeitraum wählen"/>
         </div>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 flex-box">
-            <div class="card">
-                <h2 class="mb-2 font-bold">Zeitreihe</h2>
-                <Chart type="line" :data="getLineChartData()" :options="getLineChartOptions()" class="h-[20rem]"/>
+        <div class="text-red-500 mt-2" v-if="errorMessage">
+            {{ errorMessage }}
+        </div>
+        <div v-if="showCharts">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 flex-box">
+                <div class="card">
+                    <h2 class="mb-2 font-bold">Zeitreihe</h2>
+                    <Chart type="line" :data="getLineChartData()" :options="getLineChartOptions()" class="h-[20rem]"/>
+                </div>
+                <div class="card">
+                    <h2 class="mb-2 font-bold">Summe-Differenz</h2> <!--Summenvergleich-->
+                    <Chart type="bar" :data="getBarChartData()" :options="getBarChartOptions()" class="h-[20rem]"/>
+                </div>
+                <div class="card">
+                    <h2 class="mb-2 font-bold">Prozentuale Verteilung</h2>
+                    <Chart type="pie" :data="getPieChartData()" :options="getPieChartOptions()" class="h-[20rem]"/>
+                </div>
+                <div class="card">
+                    <h2 class="mb-2 font-bold">Differenz zwischen mehreren Ablesungen im gleichen Zeitraum</h2> <!--Verbrauch pro Intervall-->
+                    <Chart type="bar" :data="getColumnChartData()" :options="getBarChartOptions()" class="h-[20rem]"/>
+                </div>
+                <div class="card">
+                    <h2 class="mb-2 font-bold">Zählerspezifischer Vergleich</h2>
+                    <Chart type="line" :data="getMultiLineChartData()" :options="getLineChartOptions()" class="h-[20rem]"/>
+                </div>
             </div>
-            <div class="card">
-                <h2 class="mb-2 font-bold">Summenvergleich</h2>
-                <Chart type="bar" :data="getBarChartData()" :options="getBarChartOptions()" class="h-[20rem]"/>
-            </div>
-            <div class="card">
-                <h2 class="mb-2 font-bold">Prozentuale Verteilung</h2>
-                <Chart type="pie" :data="getPieChartData()" :options="getPieChartOptions()" class="h-[20rem]"/>
-            </div>
-            <div class="card">
-                <h2 class="mb-2 font-bold">Verbrauch pro Intervall</h2>
-                <Chart type="bar" :data="getColumnChartData()" :options="getBarChartOptions()" class="h-[20rem]"/>
-            </div>
-            <div class="card">
-                <h2 class="mb-2 font-bold">Kundenspezifischer Vergleich</h2>
-                <Chart type="line" :data="getMultiLineChartData()" :options="getLineChartOptions()" class="h-[20rem]"/>
-            </div>
+        </div>
+        <div v-else class="text-center text-gray-500">
+            Bitte geben Sie eine Kunden-ID ein und klicken Sie auf „Suchen“, um Daten anzuzeigen.
         </div>
     </div>
 </template>
