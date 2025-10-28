@@ -4,6 +4,7 @@ import Dropdown from 'primevue/dropdown';
 import {ref, onMounted, watch, inject} from "vue";
 import {getFilteredReadings} from "../api/readingApi.js";
 
+//inject dark mode setting from parent (used to adjust chart colors)
 const isDark = inject('isDark')
 
 const searchQuery = ref('');
@@ -11,9 +12,11 @@ const showCharts = ref(false);
 
 const errorMessage = ref('');
 
+//called when user clicks the "Search" button
+//-> validates the input, retrieves measurements from the backend and displays charts
 const searchCustomer = async () => {
-    errorMessage.value = '';  // Reset
-    showCharts.value = false; // Charts erstmal verstecken
+    errorMessage.value = '';  //reset any previous error
+    showCharts.value = false; //hide charts initially
 
     if (!searchQuery.value) {
         errorMessage.value = 'Bitte geben Sie eine Kunden-ID ein.';
@@ -21,24 +24,25 @@ const searchCustomer = async () => {
     }
 
     try {
+        //fetch readings from backend with current filters
         await fetchReadings();
 
+        //if no readings were found, show error
         if (!readings.value || readings.value.length === 0) {
             errorMessage.value = 'Kein Kunde gefunden oder keine Daten vorhanden.';
             return;
         }
 
-        showCharts.value = true; // Charts nur zeigen, wenn Daten vorhanden
+        //show charts only if data is available
+        showCharts.value = true;
     } catch (err) {
         console.error(err);
         errorMessage.value = 'Fehler beim Abrufen der Daten.';
+
     }
 };
 
-
-
-
-
+//dropdown options for meter types
 const kindOfMeters = [
     {name: 'Alle', code: ''},
     {name: 'Strom', code: 'STROM'},
@@ -47,34 +51,42 @@ const kindOfMeters = [
 ];
 const selectedKindOfMeter = ref(kindOfMeters[0]);
 
+//dropdown options for period aggregation
 const periodOptions = [
     {name: 'Monat', code: 'month'},
     {name: 'Jahr', code: 'year'}
 ];
+
 const selectedPeriod = ref(periodOptions[0]);
 
+//stores all readings retrieved from API
 const readings = ref([]);
 
+//fetches readings from backend API based on selected filters
+//->uses the API helper getFilteredReadings from readingApi.js
 const fetchReadings = async () => {
     const filters = {};
     if (selectedKindOfMeter.value.code) {
         filters.kindOfMeter = selectedKindOfMeter.value.code;
     }
     if (searchQuery.value) {
-        filters.customer = searchQuery.value; // hier an Backend angepasst
+        filters.customer = searchQuery.value;
     } else {
         readings.value = [];
         return;
     }
 
-
+    //request filtered readings via API helper
     const allReadings = await getFilteredReadings(filters);
     readings.value = allReadings;
 };
 
 
-// 1. Zeitreihe
+// 1. Time Series Line Chart
+//Creates a line chart (time series) of measured values for the selected meter type
+//->Data is sorted chronologically and displayed with the date as a label
 function getLineChartData() {
+    //sort readings chronologically by date
     const sorted = [...readings.value].sort((a, b) => new Date(a.dateOfReading) - new Date(b.dateOfReading));
     return {
         labels: sorted.map(r => formatDate(r.dateOfReading)),
@@ -88,6 +100,8 @@ function getLineChartData() {
     };
 }
 
+//Line chart options (colors, axes, etc.)
+//→ automatically adapts to dark/light mode
 function getLineChartOptions() {
     const textColor = isDark.value ? '#f9fafb' : '#333';
     const gridColor = isDark.value ? 'rgba(249, 250, 251, 0.2)' : '#eee';
@@ -103,7 +117,8 @@ function getLineChartOptions() {
 }
 
 
-// 2. Summenvergleich pro Monat/Jahr
+// 2. Aggregated Comparison by Month/Year
+//Creates a bar chart to display monthly/annual consumption differences
 function getBarChartData() {
     const data = aggregateByPeriod(readings.value, selectedPeriod.value.code);
     return {
@@ -116,15 +131,20 @@ function getBarChartData() {
     };
 }
 
+//bar chart options (same as line chart)
+//Uses the same visual options as the line chart
 function getBarChartOptions() {
     return getLineChartOptions();
 }
 
+//helper: Groups measured values by month/year
+//-> Calculates the difference between the last and second-to-last measurement of each period
+//-> Useful for displaying consumption trends
 function aggregateByPeriod(readings, period) {
-    // Sortiere alle Ablesungen nach Datum
+    //sort all readings by date
     const sortedReadings = [...readings].sort((a, b) => new Date(a.dateOfReading) - new Date(b.dateOfReading));
 
-    // Gruppiere nach Monat oder Jahr
+    //group by month or year
     const groups = {};
     sortedReadings.forEach(r => {
         const date = new Date(r.dateOfReading);
@@ -139,17 +159,17 @@ function aggregateByPeriod(readings, period) {
     let lastKey = null;
 
     return Object.entries(groups).map(([key, arr]) => {
-        // Nimm die letzte Ablesung des Monats chronologisch
+        //take last reading of month chronological
         const lastReading = arr.sort((a, b) => new Date(a.dateOfReading) - new Date(b.dateOfReading)).slice(-1)[0];
         const last = lastReading.meterCount;
 
         const diff = lastMeterCount !== null ? last - lastMeterCount : 0;
         lastMeterCount = last;
 
-        // Label richtig setzen
+        //set lable right
         const label = lastKey
             ? `${lastKey} → ${key}`
-            : key; // erster Balken: einfach der erste Monat/Jahr
+            : key; //first bar: just first month/year
         lastKey = key;
 
         return {
@@ -166,7 +186,9 @@ function getMonthKey(key) {
     return `${year}-${month}`;
 }
 
-// 3. Prozentuale Verteilung
+// 3. Pie Chart for Meter Type Distribution
+//Creates a pie chart to display the percentage distribution by meter type
+//->Sums all measured values by type (e.g., electricity, water, heating)
 function getPieChartData() {
     const sums = {};
     readings.value.forEach(r => {
@@ -182,12 +204,15 @@ function getPieChartData() {
     };
 }
 
+//->ensures legible legend colors in dark/light mode
 function getPieChartOptions() {
     const textColor = isDark.value ? '#f9fafb' : '#333';
     return {plugins: {legend: {labels: {color: textColor}}}};
 }
 
-// 4. Verbrauch pro Intervall (Differenzen)
+// 4. Interval Consumption Differences
+//Creates a bar chart with differences between consecutive readings
+//->shows consumption within individual time periods
 function getColumnChartData() {
     const data = aggregateIntervalDiffs(readings.value, selectedPeriod.value.code);
     return {
@@ -200,6 +225,9 @@ function getColumnChartData() {
     };
 }
 
+//helper:
+//Calculates the sum of all differences between readings for each period (month/year)
+//->serves as the basis for getColumnChartData()
 function aggregateIntervalDiffs(readings, period) {
     const groups = {};
     readings.forEach(r => {
@@ -220,23 +248,25 @@ function aggregateIntervalDiffs(readings, period) {
     });
 }
 
-// 5. Kundenspezifischer Vergleich (Multi-Line)
+// 5. Multi-Line Comparison per Meter Type
+//Creates a line chart with separate lines for electricity, water, and heating
+//->shows consumption trends per meter type over time
 function getMultiLineChartData() {
-    const allKinds = ['STROM', 'WASSER', 'HEIZUNG']; // alle Zählerarten, die immer angezeigt werden sollen
+    const allKinds = ['STROM', 'WASSER', 'HEIZUNG']; //all kind of meter that should always be shown
     const meterGroups = {};
 
-    // Initialisiere Gruppen
+    //initialize group
     allKinds.forEach(kind => {
         meterGroups[kind] = [];
     });
 
-    // Sortiere Ablesungen chronologisch
+    //sort readings chronological
     const sortedReadings = [...readings.value].sort((a, b) => new Date(a.dateOfReading) - new Date(b.dateOfReading));
 
-    // Alle eindeutigen Datumslabels (chronologisch)
+    //all unique date labels (chronological)
     const labels = Array.from(new Set(sortedReadings.map(r => formatDate(r.dateOfReading))));
 
-    // Datensätze füllen
+    //fill records
     allKinds.forEach(kind => {
         const dataMap = {};
         sortedReadings
@@ -245,7 +275,7 @@ function getMultiLineChartData() {
                 dataMap[formatDate(r.dateOfReading)] = r.meterCount;
             });
 
-        // Fehlende Werte mit vorherigem Wert füllen (oder 0)
+        //fill missing values with previous value (or 0)
         let lastValue = 0;
         meterGroups[kind] = labels.map(l => {
             if (dataMap[l] !== undefined) lastValue = dataMap[l];
@@ -253,7 +283,7 @@ function getMultiLineChartData() {
         });
     });
 
-    // Datasets für Chart.js
+    //datasets for Chart.js
     const datasets = allKinds.map((kind, idx) => ({
         label: kind,
         data: meterGroups[kind],
@@ -265,12 +295,14 @@ function getMultiLineChartData() {
     return { labels, datasets };
 }
 
-
+//helper: Format date for chart labels (dd.mm.yyyy)
 function formatDate(dateStr) {
     const d = new Date(dateStr);
     return `${d.getDate().toString().padStart(2, '0')}.${(d.getMonth() + 1).toString().padStart(2, '0')}.${d.getFullYear()}`;
 }
 
+//Measurement values are loaded immediately upon initialization
+//and re-retrieved when changes are made to the dropdowns
 onMounted(fetchReadings);
 watch([selectedKindOfMeter, selectedPeriod], fetchReadings);
 
