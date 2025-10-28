@@ -93,3 +93,6 @@ npm run dev
 
 The frontend will be available at: http://localhost:5173
 
+## 8 Sequence diagramm for create Customer
+
+![Sequenzdiagramm Creating Customer](./images/SequenzCreateCustomer.drawio.png)
