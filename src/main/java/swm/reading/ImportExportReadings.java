@@ -162,7 +162,7 @@ public class ImportExportReadings {
                 default -> throw new IllegalArgumentException("Unknown format: " + format);
             };
         } catch (Exception e) {
-            throw new RuntimeException("Error exporting readings: " + e);
+            throw new RuntimeException("Error exporting readings", e);
         }
     }
 
@@ -228,6 +228,10 @@ public class ImportExportReadings {
                 .build();
 
         List<Map<String, String>> rows = new ArrayList<>();
+        if (readings.isEmpty()) {
+            rows.add(new LinkedHashMap<>()); // Dummy-Zeile für Header
+        }
+
         DateTimeFormatter df = DateTimeFormatter.ofPattern("dd.MM.yyyy");
 
         for (Reading r : readings) {
