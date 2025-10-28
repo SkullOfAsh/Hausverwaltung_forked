@@ -149,4 +149,17 @@ public class DataExchangeCLI implements Callable<Integer> {
         }
         System.out.println("💾 Datei gespeichert: " + file.getAbsolutePath());
     }
+
+    public static void main(String[] args) {
+        try {
+            IDatabaseConnection dbConnection = new DatabaseConnection();
+            dbConnection.openConnection("src/main/resources/db.properties");
+
+            DataExchangeCLI.startCli(dbConnection);
+
+        } catch (Exception e) {
+            System.err.println("❌ Fehler beim Starten der CLI: " + e.getMessage());
+            e.printStackTrace();
+        }
+    }
 }
