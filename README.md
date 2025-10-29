@@ -127,3 +127,7 @@ This allows users to handle large datasets efficiently without using the graphic
 **Example Screenshot:**
 
 ![CLI-Interface](./images/CLI-Tool.png)
+
+---
+
+This project is licensed under the MIT License feel free to use and modify for educational purposes.
