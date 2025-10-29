@@ -1,17 +1,12 @@
 <script setup>
 import {ref, watch} from 'vue';
-import {exportReading} from "../api/readingApi.js";
+import {exportReadings} from "../api/readingApi.js";
 import Button from 'primevue/button';
 const emit = defineEmits(['close']);
 
-const props = defineProps({
-    readings: Array
-});
-
-const exportJson = () => exportReading({ readings: props.readings, format: 'json' });
-const exportXml  = () => exportReading({ readings: props.readings, format: 'xml' });
-const exportCsv  = () => exportReading({ readings: props.readings, format: 'csv' });
-
+const exportJson = () => exportReadings('json');
+const exportXml  = () => exportReadings('xml');
+const exportCsv  = () => exportReadings('csv');
 
 </script>
 

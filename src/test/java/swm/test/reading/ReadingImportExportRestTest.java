@@ -43,17 +43,29 @@ public class ReadingImportExportRestTest extends DatabaseTestBase {
         // IDatabaseConnection als anonymes Objekt implementieren
         IDatabaseConnection dbConnection = new IDatabaseConnection() {
             @Override
-            public void openConnection(String filename) throws SQLException {}
+            public void openConnection(String filename) throws SQLException {
+            }
+
             @Override
-            public void createAllTables() {}
+            public void createAllTables() {
+            }
+
             @Override
-            public void removeAllTables() {}
+            public void removeAllTables() {
+            }
+
             @Override
-            public void truncateAllTables() {}
+            public void truncateAllTables() {
+            }
+
             @Override
-            public void closeConnection() throws SQLException {}
+            public void closeConnection() throws SQLException {
+            }
+
             @Override
-            public Connection getConnection() throws SQLException { return connection; }
+            public Connection getConnection() throws SQLException {
+                return connection;
+            }
         };
 
         ImportExportRestReadings restReadings = new ImportExportRestReadings(dbConnection);
@@ -223,7 +235,6 @@ public class ReadingImportExportRestTest extends DatabaseTestBase {
     }
 
 
-
     @Test
     @DisplayName("importReadings – invalid date line is skipped")
     void importReadings_invalidDateLine_skipped() throws Exception {
@@ -306,8 +317,173 @@ public class ReadingImportExportRestTest extends DatabaseTestBase {
                 .body(containsString("Invalid file name"));
     }
 
+    @Test
+    @DisplayName("REST CSV Import – missing format parameter returns 400")
+    void importCsvRest_missingFormat_returns400() throws Exception {
+        File tempCsv = File.createTempFile("heizung_readings", ".csv");
+        try (FileWriter writer = new FileWriter(tempCsv)) {
+            writer.write("dummy content\n");
+        }
 
+        given()
+                .multiPart("file", tempCsv)
+                .when()
+                .post("/readings/import")
+                .then()
+                .statusCode(400)
+                .body(containsString("Invalid format"));
+    }
 
+    @Test
+    @DisplayName("REST CSV Import – import service throws exception triggers 500")
+    void importCsvRest_importThrows_returns500() throws Exception {
+        // Dummy-Datei, gültiger Name
+        File tempCsv = File.createTempFile("heizung_readings", ".csv");
+        try (FileWriter writer = new FileWriter(tempCsv)) {
+            writer.write("\"Kunde\";\"invalid\"\n");
+        }
 
+        // Hier wird der Importer künstlich fehlschlagen, indem die Datei unlesbar gemacht wird
+        tempCsv.setReadable(false);
 
+        given()
+                .multiPart("file", tempCsv)
+                .formParam("format", "csv")
+                .when()
+                .post("/readings/import")
+                .then()
+                .statusCode(500)
+                .body(containsString("Server error"));
+
+        tempCsv.setReadable(true); // wieder rückgängig, falls Cleanup läuft
+    }
+
+    @Test
+    @DisplayName("REST CSV Import – invalid filename ending (not .csv)")
+    void importCsvRest_invalidEnding_returns400() throws Exception {
+        File tempTxt = File.createTempFile("heizung_readings", ".txt");
+        try (FileWriter writer = new FileWriter(tempTxt)) {
+            writer.write("dummy content\n");
+        }
+
+        given()
+                .multiPart("file", tempTxt)
+                .formParam("format", "csv")
+                .when()
+                .post("/readings/import")
+                .then()
+                .statusCode(400)
+                .body(containsString("Invalid file name"));
+    }
+
+    @Test
+    @DisplayName("REST Export – invalid format returns 400")
+    void exportRest_invalidFormat_returns400() {
+        given()
+                .queryParam("format", "pdf") // ungültiges Format
+                .when()
+                .get("/readings/export")
+                .then()
+                .statusCode(400)
+                .body(equalTo("Invalid format"));
+    }
+
+    @Test
+    @DisplayName("REST Export – CSV format returns text/csv and data")
+    void exportRest_csv_success() throws Exception {
+        UUID customerId = UUID.randomUUID();
+        Customer c = new Customer();
+        c.setId(customerId);
+        c.setFirstName("Falk");
+        c.setLastName("Penzkirschner");
+        c.setGender(Customer.Gender.M);
+        customerDao.createCustomer(c);
+
+        Reading r = new Reading();
+        r.setId(UUID.randomUUID());
+        r.setCustomer(c);
+        r.setMeterId("H123");
+        r.setDateOfReading(LocalDate.of(2025, 1, 1));
+        r.setMeterCount(100.5);
+        r.setKindOfMeter(Reading.KindOfMeter.HEIZUNG);
+        r.setSubstitute(false);
+        new ReadingDao(connection).createReading(r, customerDao);
+
+        given()
+                .queryParam("format", "csv")
+                .when()
+                .get("/readings/export")
+                .then()
+                .statusCode(200)
+                .contentType("text/csv; charset=UTF-8")
+                .header("Content-Disposition", containsString("customers.csv"))
+                .body(containsString("H123"))
+                .body(containsString("100.5"));
+    }
+
+    @Test
+    @DisplayName("REST Export – JSON format returns application/json")
+    void exportRest_json_success() throws Exception {
+        UUID customerId = UUID.randomUUID();
+        Customer c = new Customer();
+        c.setId(customerId);
+        c.setFirstName("Falk");
+        c.setLastName("Penzkirschner");
+        c.setGender(Customer.Gender.M);
+        customerDao.createCustomer(c);
+
+        Reading r = new Reading();
+        r.setId(UUID.randomUUID());
+        r.setCustomer(c);
+        r.setMeterId("W321");
+        r.setDateOfReading(LocalDate.of(2025, 2, 1));
+        r.setMeterCount(50.0);
+        r.setKindOfMeter(Reading.KindOfMeter.WASSER);
+        r.setSubstitute(false);
+        new ReadingDao(connection).createReading(r, customerDao);
+
+        given()
+                .queryParam("format", "json")
+                .when()
+                .get("/readings/export")
+                .then()
+                .statusCode(200)
+                .contentType("application/json")
+                .header("Content-Disposition", containsString("customers.json"))
+                .body(containsString("W321"))
+                .body(containsString("50.0"));
+    }
+
+    @Test
+    @DisplayName("REST Export – XML format returns application/xml")
+    void exportRest_xml_success() throws Exception {
+        UUID customerId = UUID.randomUUID();
+        Customer c = new Customer();
+        c.setId(customerId);
+        c.setFirstName("Test");
+        c.setLastName("User");
+        c.setGender(Customer.Gender.M);
+        customerDao.createCustomer(c);
+
+        Reading r = new Reading();
+        r.setId(UUID.randomUUID());
+        r.setCustomer(c);
+        r.setMeterId("S555");
+        r.setDateOfReading(LocalDate.of(2025, 3, 1));
+        r.setMeterCount(300.0);
+        r.setKindOfMeter(Reading.KindOfMeter.STROM);
+        r.setSubstitute(false);
+        new ReadingDao(connection).createReading(r, customerDao);
+
+        given()
+                .queryParam("format", "xml")
+                .when()
+                .get("/readings/export")
+                .then()
+                .statusCode(200)
+                .contentType("application/xml; charset=UTF-8")
+                .header("Content-Disposition", containsString("customers.xml"))
+                .body(containsString("S555"))
+                .body(containsString("300.0"));
+    }
 }
