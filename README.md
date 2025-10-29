@@ -128,6 +128,8 @@ This allows users to handle large datasets efficiently without using the graphic
 
 ![CLI-Interface](./images/CLI-Tool.png)
 
+The CLI interface can be launched via the Run/Debug Configuration in IntelliJ IDEA.
+
 ---
 
 This project is licensed under the MIT License feel free to use and modify for educational purposes.
