@@ -96,3 +96,34 @@ The frontend will be available at: http://localhost:5173
 ## 8 Sequence diagramm for create Customer
 
 ![Sequenzdiagramm Creating Customer](./images/SequenzCreateCustomer.drawio.png)
+
+## 9 Additional Functionality
+
+### 9.1 Data Visualization
+
+We added multiple graphical evaluation options for measured data.
+Users can visualize data trends through various charts such as line charts, bar charts, and pie charts.
+
+**Example Screenshot:**
+
+![Analyze Data Part 1](./images/Analyze1.png)
+
+![Analyze Data Part 2](./images/Analyze2.png)
+
+### 9.2 Data Import and Export via Command Line
+
+The software now supports importing and exporting data directly via the command line.
+This allows users to handle large datasets efficiently without using the graphical interface.
+
+**Example Commands:**
+
+```bash
+--mode import --data customers --path src/main/resources/csv/kunden_utf8.csv --format csv
+```
+```bash
+--mode export --data readings --path readings.xml --format xml
+```
+
+**Example Screenshot:**
+
+![CLI-Interface](./images/CLI-Tool.png)
